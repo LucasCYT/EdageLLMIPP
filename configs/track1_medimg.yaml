@@ -1,0 +1,66 @@
+# Track 1: Clinical Medical Imaging (ResNet-50 & ViT-Base)
+inherits: "base.yaml"
+
+track: "track1_medimg"
+
+metering:
+  mode: "strict"
+  default_batch_size: 1
+  batch_sweep: [1, 10, 50, 100]
+
+models:
+  - name: "resnet50"
+    timm_id: "resnet50"
+    input_size: 224
+  - name: "vit_base"
+    timm_id: "vit_base_patch16_224"
+    input_size: 224
+
+training:
+  epochs: 5
+  batch_size: 32
+  eval_batch_size: 64
+  learning_rate: 3.0e-4
+  weight_decay: 1.0e-4
+  num_workers: 2
+  amp_fp16: true
+  sensitivity_calibration_batches: 16
+  checkpoint_dir: "checkpoints/track1_medimg"
+
+datasets:
+  medmnist_plus:
+    - name: "pneumoniamnist"
+      task: "binary"
+      num_classes: 2
+      size: 224
+      primary_metric: "auroc"
+      expected_unauth_metric: 0.50
+    - name: "pathmnist"
+      task: "multiclass"
+      num_classes: 9
+      size: 224
+      primary_metric: "macro_auroc"
+      expected_unauth_accuracy: 0.111
+  high_res_clinical:
+    active_dataset: "brain_tumor_mri"
+    task: "multiclass"
+    num_classes: 4
+    input_size: 224
+    primary_metric: "macro_auroc"
+    expected_unauth_accuracy: 0.25
+    hf_mirrors:
+      - "Simezu/brain-tumour-MRI-scan"
+      - "sartajbhuvaji/Brain-Tumor-Classification"
+    data_root: "datasets/brain_tumor_mri"
+
+recovery_attack:
+  enabled: true
+  ft_budget_pcts: [1.0, 5.0, 10.0]
+  compare_selections: ["head_only", "sensitivity_cross_layer"]
+  protect_ratios: [1, 3, 5]
+  masking_algo: "xor"
+  epochs: 10
+  batch_size: 32
+  learning_rate: 1.0e-4
+
+output_csv: "results/raw/track1_medimg_benchmark.csv"

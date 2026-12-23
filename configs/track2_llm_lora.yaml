@@ -1,0 +1,43 @@
+# Track 2: Clinical Edge LLM (7B-8B + Medical LoRA)
+inherits: "base.yaml"
+
+track: "track2_llm_lora"
+
+metering:
+  mode: "batch"
+  default_batch_size: 50
+  batch_sweep: [1, 10, 50, 100]
+
+models:
+  primary:
+    name: "qwen2.5-7b-med-lora"
+    base_model_id: "Qwen/Qwen2.5-7B-Instruct"
+    lora_adapter_id: "TBD_PUBLIC_MED_LORA"
+    precision_override: null  # null => auto-resolved from GPU profile (L4/A100: fp16, T4: 4bit)
+    control_quantization: "4bit"
+  secondary:
+    name: "llama-3.1-8b-med-lora"
+    base_model_id: "meta-llama/Llama-3.1-8B-Instruct"
+    lora_adapter_id: "TBD_PUBLIC_MED_LORA"
+
+datasets:
+  - name: "medqa_subset"
+    source: "GBaker/MedQA-USMLE-4-options"
+    eval_samples: 200
+    primary_metric: "accuracy"
+    expected_unauth_accuracy: 0.25
+  - name: "pubmedqa_subset"
+    source: "qiaojin/PubMedQA"
+    eval_samples: 200
+    primary_metric: "accuracy"
+
+generation:
+  max_new_tokens: 128
+  temperature: 0.0
+  do_sample: false
+
+protection_targets:
+  protect_ratios: [0, 1, 3, 5, 100]
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "lm_head", "lora_A", "lora_B"]
+
+output_csv: "results/raw/track2_llm_lora_benchmark.csv"
