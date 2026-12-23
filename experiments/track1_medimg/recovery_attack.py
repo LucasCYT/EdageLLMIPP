@@ -21,7 +21,7 @@ from core_framework import (
     SimulatedEV3CardState,
     seal_pytorch_model,
 )
-from experiments.track1_medimg.datasets import sample_stratified_subset
+from experiments.track1_medimg.data_loaders import sample_stratified_subset
 from experiments.track1_medimg.trainer import evaluate_model
 from masking_baselines import get_masking_algorithm
 

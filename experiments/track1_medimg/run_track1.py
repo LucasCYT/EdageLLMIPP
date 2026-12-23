@@ -17,7 +17,7 @@ from experiments.track1_medimg.baselines import (
     evaluate_b1_disk_aes,
     evaluate_protected_configuration,
 )
-from experiments.track1_medimg.datasets import load_track1_dataset
+from experiments.track1_medimg.data_loaders import load_track1_dataset
 from experiments.track1_medimg.recovery_attack import run_recovery_attack_matrix
 from experiments.track1_medimg.trainer import (
     compute_parameter_sensitivity,
