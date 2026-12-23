@@ -1,4 +1,4 @@
-# Track 2: Clinical Edge LLM (7B-8B + Medical LoRA)
+# Track 2: Clinical Edge LLM (7B + Medical LoRA) — L4 FP16 Workhorse & A100 Baseline 2
 inherits: "base.yaml"
 
 track: "track2_llm_lora"
@@ -12,27 +12,34 @@ models:
   primary:
     name: "qwen2.5-7b-med-lora"
     base_model_id: "Qwen/Qwen2.5-7B-Instruct"
-    lora_adapter_id: "TBD_PUBLIC_MED_LORA"
+    lora_adapter_id: "zjudai/flowertune-medical-lora-qwen2.5-7b-instruct"
+    lora_fallback_ids:
+      - "mrs83/FlowerTune-Qwen2.5-7B-Instruct-Medical-PEFT"
     precision_override: null  # null => auto-resolved from GPU profile (L4/A100: fp16, T4: 4bit)
     control_quantization: "4bit"
-  secondary:
-    name: "llama-3.1-8b-med-lora"
-    base_model_id: "meta-llama/Llama-3.1-8B-Instruct"
-    lora_adapter_id: "TBD_PUBLIC_MED_LORA"
+  smoke_model:
+    name: "qwen2.5-0.5b-smoke"
+    base_model_id: "Qwen/Qwen2.5-0.5B-Instruct"
+    lora_adapter_id: null
 
 datasets:
   - name: "medqa_subset"
     source: "GBaker/MedQA-USMLE-4-options"
+    split: "test"
     eval_samples: 200
     primary_metric: "accuracy"
     expected_unauth_accuracy: 0.25
   - name: "pubmedqa_subset"
     source: "qiaojin/PubMedQA"
+    subset_config: "pqa_labeled"
+    split: "train"
     eval_samples: 200
     primary_metric: "accuracy"
+    expected_unauth_accuracy: 0.333
 
 generation:
-  max_new_tokens: 128
+  max_new_tokens: 64
+  latency_probe_prompts: 10
   temperature: 0.0
   do_sample: false
 

@@ -144,15 +144,20 @@ def seal_pytorch_model(
     model_id: str,
     protect_ratio: float,
     sensitivity_scores: Mapping[str, float] | None = None,
+    preselected_specs: list[SelectedParameterSpec] | None = None,
 ) -> SealedArtifact:
     """Offline seal a PyTorch `nn.Module` in-place (minimal VRAM overhead)."""
     import torch  # type: ignore
 
     named_params = list(model.named_parameters())
-    selected_specs = selector.select_parameters(
-        named_params,
-        protect_ratio,
-        sensitivity_scores=sensitivity_scores,
+    selected_specs = (
+        preselected_specs
+        if preselected_specs is not None
+        else selector.select_parameters(
+            named_params,
+            protect_ratio,
+            sensitivity_scores=sensitivity_scores,
+        )
     )
     selected_names = {s.param_name for s in selected_specs}
     total_params = sum(int(p.numel()) for _, p in named_params)
