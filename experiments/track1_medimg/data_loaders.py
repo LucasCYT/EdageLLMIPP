@@ -173,12 +173,20 @@ def _load_brain_tumor_mri(
     last_err: Exception | None = None
     ds_dict: Any = None
     for repo_id in hf_mirrors:
-        try:
-            ds_dict = load_dataset(repo_id)
+        # Prefer HuggingFace's auto-converted Parquet branch (~5s) over 7,000+ loose JPGs (~12m)
+        for revision in ("refs/convert/parquet", None):
+            try:
+                ds_dict = (
+                    load_dataset(repo_id, revision=revision)
+                    if revision is not None
+                    else load_dataset(repo_id)
+                )
+                break
+            except (OSError, RuntimeError, ValueError) as exc:
+                last_err = exc
+                continue
+        if ds_dict is not None:
             break
-        except (OSError, RuntimeError, ValueError) as exc:
-            last_err = exc
-            continue
 
     if ds_dict is None:
         raise RuntimeError(
