@@ -114,22 +114,26 @@ def _filter_maskable_named_parameters(model: Any) -> list[tuple[str, Any]]:
 def _compute_llm_priority_scores(
     named_params: list[tuple[str, Any]],
     target_modules: Sequence[str],
+    *,
+    max_single_tensor_elements: int | None = None,
 ) -> dict[str, float]:
-    """Score LLM parameters prioritizing LoRA adapters, output head, and target projections."""
+    """Score LLM parameters prioritizing LoRA adapters and cross-layer attention projections."""
     import torch  # type: ignore
 
     scores: dict[str, float] = {}
     targets_lower = tuple(t.lower() for t in target_modules)
     for name, param in named_params:
         lname = name.lower()
+        numel = int(param.numel())
         with torch.no_grad():
-            rms = float(param.detach().float().pow(2).mean().sqrt().item()) if param.numel() > 0 else 0.0
-        # Explicitly boost clinical LoRA weights & output head so selective 1%-5% locks domain IP
+            rms = float(param.detach().float().pow(2).mean().sqrt().item()) if numel > 0 else 0.0
+        # Penalize oversized monoliths (e.g. 545M lm_head/embed) when budget is 1%-5%
+        if max_single_tensor_elements is not None and numel > max_single_tensor_elements:
+            scores[name] = rms * 1e-4
+            continue
         if "lora_a" in lname or "lora_b" in lname:
             boost = 100.0
-        elif "lm_head" in lname:
-            boost = 50.0
-        elif any(t in lname for t in targets_lower):
+        elif any(t in lname for t in targets_lower) and "lm_head" not in lname and "embed" not in lname:
             boost = 10.0
         else:
             boost = 1.0
@@ -359,7 +363,14 @@ def _select_llm_specs(
     target_modules: Sequence[str],
 ) -> tuple[list[SelectedParameterSpec], dict[str, float]]:
     maskable = _filter_maskable_named_parameters(model)
-    scores = _compute_llm_priority_scores(maskable, target_modules)
+    total_maskable = sum(int(p.numel()) for _, p in maskable)
+    # Prevent a single giant tensor (e.g. 7.1% lm_head) from blowing past a 1%-5% budget
+    max_single = (
+        round(total_maskable * (protect_ratio / 100.0) * 0.6) if protect_ratio < 100.0 else None
+    )
+    scores = _compute_llm_priority_scores(
+        maskable, target_modules, max_single_tensor_elements=max_single
+    )
 
     if protect_ratio >= 100.0:
         specs = [
@@ -439,6 +450,10 @@ def evaluate_llm_protected_config(
         )
         _sync_cuda(runtime.device)
         seal_cold_s = runtime.cold_start_s + (time.perf_counter() - t_seal0)
+        print(
+            f"    [Sealed {masking_algo}@{protect_ratio}%] actual_protected="
+            f"{artifact.actual_protect_ratio_pct:.2f}% ({len(artifact.selected_specs)} tensors)"
+        )
 
         metering_mode = MeteringMode.STRICT if batch_size == 1 else MeteringMode.BATCH
         sim = TraceDrivenEV3Simulator(
