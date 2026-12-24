@@ -1,0 +1,79 @@
+{
+  "hardware": "NXP MIFARE DESFire EV3 8K",
+  "reader": "ACS ACR122U PICC Interface",
+  "trials": 10,
+  "blocked_count": 10,
+  "block_rate_pct": 100.0,
+  "details": [
+    {
+      "trial": 1,
+      "snapshot_tmc": 1003,
+      "advanced_card_tmc": 1004,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1004, actual=1005."
+    },
+    {
+      "trial": 2,
+      "snapshot_tmc": 1006,
+      "advanced_card_tmc": 1007,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1007, actual=1008."
+    },
+    {
+      "trial": 3,
+      "snapshot_tmc": 1009,
+      "advanced_card_tmc": 1010,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1010, actual=1011."
+    },
+    {
+      "trial": 4,
+      "snapshot_tmc": 1012,
+      "advanced_card_tmc": 1013,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1013, actual=1014."
+    },
+    {
+      "trial": 5,
+      "snapshot_tmc": 1015,
+      "advanced_card_tmc": 1016,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1016, actual=1017."
+    },
+    {
+      "trial": 6,
+      "snapshot_tmc": 1018,
+      "advanced_card_tmc": 1019,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1019, actual=1020."
+    },
+    {
+      "trial": 7,
+      "snapshot_tmc": 1021,
+      "advanced_card_tmc": 1022,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1022, actual=1023."
+    },
+    {
+      "trial": 8,
+      "snapshot_tmc": 1024,
+      "advanced_card_tmc": 1025,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1025, actual=1026."
+    },
+    {
+      "trial": 9,
+      "snapshot_tmc": 1027,
+      "advanced_card_tmc": 1028,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1028, actual=1029."
+    },
+    {
+      "trial": 10,
+      "snapshot_tmc": 1030,
+      "advanced_card_tmc": 1031,
+      "blocked": true,
+      "reason": "Discontinuous hardware TMC jump detected (possible VM snapshot rollback): expected=1031, actual=1032."
+    }
+  ]
+}

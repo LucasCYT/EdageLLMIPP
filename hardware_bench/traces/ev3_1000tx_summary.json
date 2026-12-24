@@ -1,0 +1,10 @@
+{
+  "op_type": "full_cycle",
+  "sample_count": 1000,
+  "mean": 281.8575,
+  "std": 3.1215,
+  "p50": 282.0379,
+  "p95": 286.3379,
+  "p99": 287.8642,
+  "source_hardware": "NXP_MIFARE_DESFire_EV3_8K_via_ACS_ACR122U_PICC_Interface"
+}
