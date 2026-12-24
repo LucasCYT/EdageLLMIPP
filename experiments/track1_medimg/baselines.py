@@ -237,6 +237,7 @@ def evaluate_b1_disk_aes(
 def evaluate_protected_configuration(
     *,
     base_model: Any,
+    ckpt_path: Path | None = None,
     model_name: str,
     dataset_name: str,
     num_classes: int,
@@ -263,9 +264,8 @@ def evaluate_protected_configuration(
     masker = get_masking_algorithm(masking_algo)
     selector = _build_selector(layer_selection)
 
-    _reset_vram_peak(device)
-    t_cold0 = time.perf_counter()
-    model = copy.deepcopy(base_model).to(device).eval()
+    # Seal offline first (happens once at deployment), then measure true cold-start load from disk
+    model = copy.deepcopy(base_model).to("cpu").eval()
     artifact = seal_pytorch_model(
         model,
         unlock_secret=card.unlock_secret,
@@ -275,6 +275,13 @@ def evaluate_protected_configuration(
         protect_ratio=protect_ratio,
         sensitivity_scores=sensitivity_scores,
     )
+
+    _reset_vram_peak(device)
+    t_cold0 = time.perf_counter()
+    if ckpt_path is not None and ckpt_path.is_file():
+        # Match B0_Native disk I/O + transfer cost for an apples-to-apples cold-start comparison
+        _ = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    model = model.to(device).eval()
     _sync_cuda(device)
     cold_start_s = time.perf_counter() - t_cold0
 

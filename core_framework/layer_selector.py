@@ -62,6 +62,9 @@ def _assign_depth_bucket(index: int, total_count: int) -> DepthBucket:
 class HeadOnlySelector(LayerSelector):
     """Control baseline: selects parameters exclusively from the deepest/head layers."""
 
+    def __init__(self, *, min_ndim: int = 2) -> None:
+        self._min_ndim = min_ndim
+
     @property
     def selection_mode(self) -> LayerSelectionMode:
         return LayerSelectionMode.HEAD_ONLY
@@ -80,12 +83,16 @@ class HeadOnlySelector(LayerSelector):
             return []
 
         metas: list[tuple[int, str, tuple[int, ...], str, int, float]] = []
+        eligible: list[tuple[int, str, tuple[int, ...], str, int, float]] = []
         total_elements = 0
         for idx, (name, tensor) in enumerate(params):
             shape, dtype_str, numel, l2_score = _extract_param_meta(name, tensor)
             if numel == 0:
                 continue
-            metas.append((idx, name, shape, dtype_str, numel, l2_score))
+            item = (idx, name, shape, dtype_str, numel, l2_score)
+            metas.append(item)
+            if len(shape) >= self._min_ndim:
+                eligible.append(item)
             total_elements += numel
 
         if total_elements == 0:
@@ -103,6 +110,7 @@ class HeadOnlySelector(LayerSelector):
                 for idx, name, shape, dtype_str, numel, score in metas
             ]
 
+        pool = eligible if eligible else metas
         target_elements = max(1, round(total_elements * (protect_ratio / 100.0)))
 
         # Prioritize explicit head-named parameters first, then deepest parameters in reverse order
@@ -111,7 +119,7 @@ class HeadOnlySelector(LayerSelector):
             is_head = 1 if any(kw in name for kw in _HEAD_KEYWORDS) else 0
             return (is_head, idx)
 
-        ordered = sorted(metas, key=_head_priority, reverse=True)
+        ordered = sorted(pool, key=_head_priority, reverse=True)
         selected: list[SelectedParameterSpec] = []
         accumulated = 0
         for idx, name, shape, dtype_str, numel, score in ordered:

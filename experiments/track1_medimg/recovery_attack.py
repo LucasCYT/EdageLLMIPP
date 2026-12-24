@@ -27,7 +27,11 @@ from masking_baselines import get_masking_algorithm
 
 
 def _reinit_masked_parameters(model: Any, protected_names: set[str], seed: int) -> None:
-    """Adversary resets detected/corrupted masked tensors before attempting fine-tuning recovery."""
+    """Adversary resets detected/corrupted masked tensors using standard PyTorch init rules.
+
+    Note: 1D normalization scales (BatchNorm/LayerNorm `.weight`) must be reset to 1.0,
+    not 0.0, otherwise gradients through residual/head normalization collapse to zero.
+    """
     import torch  # type: ignore
     from torch import nn  # type: ignore
 
@@ -36,8 +40,11 @@ def _reinit_masked_parameters(model: Any, protected_names: set[str], seed: int) 
         for name, param in model.named_parameters():
             if name not in protected_names:
                 continue
+            lname = name.lower()
             if param.ndim >= 2:
                 nn.init.kaiming_normal_(param, nonlinearity="relu")
+            elif lname.endswith(".weight") and any(k in lname for k in ("bn", "norm", "downsample.1")):
+                nn.init.ones_(param)
             else:
                 nn.init.zeros_(param)
 

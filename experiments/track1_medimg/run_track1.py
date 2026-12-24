@@ -63,6 +63,7 @@ def run_track1_pipeline(
     checkpoint_dir: Path | None = None,
     smoke_test: bool = False,
     skip_recovery: bool = False,
+    only_recovery: bool = False,
     resume: bool = True,
 ) -> Path:
     """Execute the full Track 1 evaluation matrix and stream validated rows to CSV."""
@@ -154,37 +155,9 @@ def run_track1_pipeline(
                     base_model, train_loader, device, max_batches=cal_batches
                 )
 
-                # Baseline 0: Native
-                b0_rec, baseline_vram = evaluate_b0_native(
-                    base_model=base_model,
-                    ckpt_path=ckpt_path,
-                    model_name=model_name,
-                    dataset_name=ds_name,
-                    num_classes=bundle.num_classes,
-                    eval_loader=eval_loader,
-                    device=device,
-                    amp_fp16=amp_fp16,
-                    timed_runs=timed_runs,
-                )
-                if not _has_key(
-                    completed, model_name, ds_name, "none", "none", BaselineMode.B0_NATIVE.value, 0.0, 1, None
-                ):
-                    append_benchmark_records(out_path, [b0_rec])
-                print(f"  [B0_Native] AUROC={b0_rec.utility_metric:.4f} | lat={b0_rec.latency_ms:.2f}ms")
-
-                # Baseline 1: Disk AES
-                if not _has_key(
-                    completed,
-                    model_name,
-                    ds_name,
-                    "none",
-                    "full_model",
-                    BaselineMode.B1_DISK_AES.value,
-                    100.0,
-                    1,
-                    None,
-                ):
-                    b1_rec = evaluate_b1_disk_aes(
+                if not only_recovery:
+                    # Baseline 0: Native
+                    b0_rec, baseline_vram = evaluate_b0_native(
                         base_model=base_model,
                         ckpt_path=ckpt_path,
                         model_name=model_name,
@@ -192,70 +165,60 @@ def run_track1_pipeline(
                         num_classes=bundle.num_classes,
                         eval_loader=eval_loader,
                         device=device,
-                        baseline_vram_mb=baseline_vram,
                         amp_fp16=amp_fp16,
                         timed_runs=timed_runs,
                     )
-                    append_benchmark_records(out_path, [b1_rec])
-                    print(
-                        f"  [B1_DiskAES] AUROC={b1_rec.utility_metric:.4f} | cold={b1_rec.cold_start_s:.3f}s"
-                    )
+                    if not _has_key(
+                        completed, model_name, ds_name, "none", "none", BaselineMode.B0_NATIVE.value, 0.0, 1, None
+                    ):
+                        append_benchmark_records(out_path, [b0_rec])
+                    print(f"  [B0_Native] AUROC={b0_rec.utility_metric:.4f} | lat={b0_rec.latency_ms:.2f}ms")
 
-                # Baseline 2: Full-Model Mask (100%)
-                for algo in algos:
+                    # Baseline 1: Disk AES
                     if not _has_key(
                         completed,
                         model_name,
                         ds_name,
-                        algo,
+                        "none",
                         "full_model",
-                        BaselineMode.B2_FULL_MASK.value,
+                        BaselineMode.B1_DISK_AES.value,
                         100.0,
                         1,
                         None,
                     ):
-                        b2_recs = evaluate_protected_configuration(
+                        b1_rec = evaluate_b1_disk_aes(
                             base_model=base_model,
+                            ckpt_path=ckpt_path,
                             model_name=model_name,
                             dataset_name=ds_name,
                             num_classes=bundle.num_classes,
                             eval_loader=eval_loader,
                             device=device,
-                            config=cfg,
                             baseline_vram_mb=baseline_vram,
-                            sensitivity_scores=sensitivity_scores,
-                            masking_algo=algo,
-                            layer_selection="sensitivity_cross_layer",
-                            protect_ratio=100.0,
-                            batch_size=1,
-                            baseline_mode=BaselineMode.B2_FULL_MASK.value,
-                            seed=seed,
                             amp_fp16=amp_fp16,
                             timed_runs=timed_runs,
-                            evaluate_unauthorized=True,
                         )
-                        append_benchmark_records(out_path, b2_recs)
+                        append_benchmark_records(out_path, [b1_rec])
                         print(
-                            f"  [B2_FullMask:{algo}] valid={b2_recs[0].utility_metric:.4f} | "
-                            f"unauth={b2_recs[1].utility_metric:.4f} | lat={b2_recs[0].latency_ms:.2f}ms"
+                            f"  [B1_DiskAES] AUROC={b1_rec.utility_metric:.4f} | cold={b1_rec.cold_start_s:.3f}s"
                         )
 
-                # Proposed: Selective Cross-Layer 1% / 3% / 5% x algos
-                for algo in algos:
-                    for ratio in ratios:
+                    # Baseline 2: Full-Model Mask (100%)
+                    for algo in algos:
                         if not _has_key(
                             completed,
                             model_name,
                             ds_name,
                             algo,
-                            "sensitivity_cross_layer",
-                            BaselineMode.PROPOSED.value,
-                            float(ratio),
+                            "full_model",
+                            BaselineMode.B2_FULL_MASK.value,
+                            100.0,
                             1,
                             None,
                         ):
-                            prop_recs = evaluate_protected_configuration(
+                            b2_recs = evaluate_protected_configuration(
                                 base_model=base_model,
+                                ckpt_path=ckpt_path,
                                 model_name=model_name,
                                 dataset_name=ds_name,
                                 num_classes=bundle.num_classes,
@@ -266,60 +229,104 @@ def run_track1_pipeline(
                                 sensitivity_scores=sensitivity_scores,
                                 masking_algo=algo,
                                 layer_selection="sensitivity_cross_layer",
-                                protect_ratio=float(ratio),
+                                protect_ratio=100.0,
                                 batch_size=1,
-                                baseline_mode=BaselineMode.PROPOSED.value,
+                                baseline_mode=BaselineMode.B2_FULL_MASK.value,
                                 seed=seed,
                                 amp_fp16=amp_fp16,
                                 timed_runs=timed_runs,
                                 evaluate_unauthorized=True,
                             )
-                            append_benchmark_records(out_path, prop_recs)
+                            append_benchmark_records(out_path, b2_recs)
                             print(
-                                f"  [Proposed:{algo}@{ratio}%] valid={prop_recs[0].utility_metric:.4f} | "
-                                f"unauth={prop_recs[1].utility_metric:.4f} | lat={prop_recs[0].latency_ms:.2f}ms"
+                                f"  [B2_FullMask:{algo}] valid={b2_recs[0].utility_metric:.4f} | "
+                                f"unauth={b2_recs[1].utility_metric:.4f} | lat={b2_recs[0].latency_ms:.2f}ms"
                             )
 
-                    # Batch-size latency tradeoff sweep at 3% protection
-                    for bs in batch_sweep:
-                        if bs == 1:
-                            continue
-                        if not _has_key(
-                            completed,
-                            model_name,
-                            ds_name,
-                            algo,
-                            "sensitivity_cross_layer",
-                            BaselineMode.PROPOSED.value,
-                            3.0,
-                            bs,
-                            None,
-                        ):
-                            bs_recs = evaluate_protected_configuration(
-                                base_model=base_model,
-                                model_name=model_name,
-                                dataset_name=ds_name,
-                                num_classes=bundle.num_classes,
-                                eval_loader=eval_loader,
-                                device=device,
-                                config=cfg,
-                                baseline_vram_mb=baseline_vram,
-                                sensitivity_scores=sensitivity_scores,
-                                masking_algo=algo,
-                                layer_selection="sensitivity_cross_layer",
-                                protect_ratio=3.0,
-                                batch_size=bs,
-                                baseline_mode=BaselineMode.PROPOSED.value,
-                                seed=seed,
-                                amp_fp16=amp_fp16,
-                                timed_runs=timed_runs,
-                                evaluate_unauthorized=False,
-                            )
-                            append_benchmark_records(out_path, bs_recs)
+                    # Proposed: Selective Cross-Layer 1% / 3% / 5% x algos
+                    for algo in algos:
+                        for ratio in ratios:
+                            if not _has_key(
+                                completed,
+                                model_name,
+                                ds_name,
+                                algo,
+                                "sensitivity_cross_layer",
+                                BaselineMode.PROPOSED.value,
+                                float(ratio),
+                                1,
+                                None,
+                            ):
+                                prop_recs = evaluate_protected_configuration(
+                                    base_model=base_model,
+                                    ckpt_path=ckpt_path,
+                                    model_name=model_name,
+                                    dataset_name=ds_name,
+                                    num_classes=bundle.num_classes,
+                                    eval_loader=eval_loader,
+                                    device=device,
+                                    config=cfg,
+                                    baseline_vram_mb=baseline_vram,
+                                    sensitivity_scores=sensitivity_scores,
+                                    masking_algo=algo,
+                                    layer_selection="sensitivity_cross_layer",
+                                    protect_ratio=float(ratio),
+                                    batch_size=1,
+                                    baseline_mode=BaselineMode.PROPOSED.value,
+                                    seed=seed,
+                                    amp_fp16=amp_fp16,
+                                    timed_runs=timed_runs,
+                                    evaluate_unauthorized=True,
+                                )
+                                append_benchmark_records(out_path, prop_recs)
+                                print(
+                                    f"  [Proposed:{algo}@{ratio}%] valid={prop_recs[0].utility_metric:.4f} | "
+                                    f"unauth={prop_recs[1].utility_metric:.4f} | lat={prop_recs[0].latency_ms:.2f}ms"
+                                )
+
+                        # Batch-size latency tradeoff sweep at 3% protection
+                        for bs in batch_sweep:
+                            if bs == 1:
+                                continue
+                            if not _has_key(
+                                completed,
+                                model_name,
+                                ds_name,
+                                algo,
+                                "sensitivity_cross_layer",
+                                BaselineMode.PROPOSED.value,
+                                3.0,
+                                bs,
+                                None,
+                            ):
+                                bs_recs = evaluate_protected_configuration(
+                                    base_model=base_model,
+                                    ckpt_path=ckpt_path,
+                                    model_name=model_name,
+                                    dataset_name=ds_name,
+                                    num_classes=bundle.num_classes,
+                                    eval_loader=eval_loader,
+                                    device=device,
+                                    config=cfg,
+                                    baseline_vram_mb=baseline_vram,
+                                    sensitivity_scores=sensitivity_scores,
+                                    masking_algo=algo,
+                                    layer_selection="sensitivity_cross_layer",
+                                    protect_ratio=3.0,
+                                    batch_size=bs,
+                                    baseline_mode=BaselineMode.PROPOSED.value,
+                                    seed=seed,
+                                    amp_fp16=amp_fp16,
+                                    timed_runs=timed_runs,
+                                    evaluate_unauthorized=False,
+                                )
+                                append_benchmark_records(out_path, bs_recs)
 
                 # Fine-tuning Recovery Attack (Figure 5)
                 if not skip_recovery and rec_cfg.get("enabled", True):
-                    rec_budgets = [5.0] if smoke_test else list(rec_cfg.get("ft_budget_pcts", [1.0, 5.0, 10.0]))
+                    per_ds_budgets = rec_cfg.get("per_dataset_ft_budget_pcts", {})
+                    default_budgets = list(per_ds_budgets.get(ds_name, rec_cfg.get("ft_budget_pcts", [1.0, 5.0, 10.0])))
+                    rec_budgets = [5.0] if smoke_test else default_budgets
                     rec_ratios = [3.0] if smoke_test else list(rec_cfg.get("protect_ratios", [1.0, 3.0, 5.0]))
                     rec_epochs = 1 if smoke_test else int(rec_cfg.get("epochs", 10))
                     rec_recs = run_recovery_attack_matrix(
@@ -364,6 +371,7 @@ def main() -> None:
     parser.add_argument("--checkpoint-dir", type=Path, default=None)
     parser.add_argument("--smoke-test", action="store_true")
     parser.add_argument("--skip-recovery", action="store_true")
+    parser.add_argument("--only-recovery", action="store_true")
     parser.add_argument("--no-resume", action="store_true")
     args = parser.parse_args()
 
@@ -376,6 +384,7 @@ def main() -> None:
         checkpoint_dir=args.checkpoint_dir,
         smoke_test=args.smoke_test,
         skip_recovery=args.skip_recovery,
+        only_recovery=args.only_recovery,
         resume=not args.no_resume,
     )
 

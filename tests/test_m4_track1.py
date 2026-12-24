@@ -5,16 +5,35 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
+
 from core_framework import (
     AuthState,
     BaselineMode,
     BenchmarkRecord,
+    HeadOnlySelector,
     append_benchmark_records,
     load_experiment_config,
 )
 from experiments.track1_medimg.run_track1 import _has_key, _load_completed_keys
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_head_only_selector_skips_1d_batchnorm_weights() -> None:
+    rng = np.random.default_rng(0)
+    mock_resnet = {
+        "layer4.2.conv3.weight": rng.normal(0, 0.1, size=(64, 32, 1, 1)).astype(np.float32),
+        "layer4.2.bn3.weight": np.ones((64,), dtype=np.float32),
+        "layer4.2.bn3.bias": np.zeros((64,), dtype=np.float32),
+        "fc.weight": rng.normal(0, 0.1, size=(2, 64)).astype(np.float32),
+        "fc.bias": np.zeros((2,), dtype=np.float32),
+    }
+    specs = HeadOnlySelector().select_parameters(mock_resnet.items(), protect_ratio=5.0)
+    names = {s.param_name for s in specs}
+    assert "fc.weight" in names
+    assert "layer4.2.bn3.weight" not in names
+    assert all(len(s.shape) >= 2 for s in specs)
 
 
 def test_track1_config_locks_brain_tumor_mri() -> None:
