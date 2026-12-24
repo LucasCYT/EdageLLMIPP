@@ -1,0 +1,23 @@
+% Table 3: Related Work and Hardware Root-of-Trust Economic Trade-off Comparison (IEEE JBHI)
+\begin{table*}[t]
+\centering
+\caption{Comparison Against Prior Model Protection Frameworks and Hardware Root-of-Trust Alternatives.}
+\label{tab:related_work_hardware}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+System / Hardware Anchor & Trust Anchor & Est. Node HW Cost & TEE-less & Anti-Rollback & Crypto-Agile & Target Modality & Key Trade-off \\
+\midrule
+Slalom \cite{tramer2019slalom} & Intel SGX & \$1,500--\$4,000 & $\times$ & $\circ$ & $\times$ & CNN (Linear) & Enclave EPC memory limit \\
+ShadowNet \cite{sun2023shadownet} & ARM TrustZone & \$200--\$1,000 & $\times$ & $\circ$ & $\times$ & Mobile CNN & Non-linear layers in TEE \\
+TransLinkGuard \cite{li2024translinkguard} & CPU TEE + Perm. & \$1,500--\$4,000 & $\times$ & $\circ$ & $\circ$ & Transformer/LLM & Requires host CPU TEE \\
+Passport Layers \cite{fan2019passport} & Digital Signature & \$0 (Software) & $\checkmark$ & $\times$ & $\times$ & Vision CNN & Retraining required; no metering \\
+NVIDIA H100 CC & GPU Hardware TEE & \$30,000+ & $\times$ & $\checkmark$ & $\circ$ & Full LLM/Vision & Prohibitive for clinics/SaMD \\
+\midrule
+\textbf{Proposed (DESFire EV3)} & Commodity NFC Card (EAL5+) & \textbf{\$2--\$4} & $\checkmark$ & $\checkmark$ & $\checkmark$ & Vision + 7B LLM & Zero custom firmware; removable token \\
+Extensible: Java Card (JCOP 4 P71) & SmartMX3 Applet (EAL6+) & \$5--\$15 & $\checkmark$ & $\checkmark$ & $\checkmark$ & Vision + 7B LLM & On-card custom KDF/ECDSA; applet audit \\
+Extensible: EdgeLock SE050/SE051 & Embedded SE (I$^2$C/USB) & \$5--\$8 & $\checkmark$ & $\checkmark$ & $\checkmark$ & Medical Appliance & Soldered/dongle form; no NFC contact drop \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

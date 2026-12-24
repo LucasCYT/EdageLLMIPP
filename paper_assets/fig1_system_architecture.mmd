@@ -1,0 +1,35 @@
+flowchart LR
+    subgraph HW["External Hardware Root of Trust (~USD 2, Off-Host)"]
+        EV3["NXP MIFARE DESFire EV3\n(EAL5+, Zero Custom Firmware)\n- EV2 AES-128 Mutual Auth\n- Key-Gated Unlock Secret\n- Irreversible Value File + TMC/TMV"]
+    end
+
+    subgraph HOST["Untrusted TEE-less Clinical Edge Host (In-Scope: At-Rest, Cloning, VM Rollback, Replay)"]
+        ANCHOR["Hardware-Agnostic Anchor Interface\n(DESFire EV3 / Trace Simulator /\nExtensible: JCOP4, SE050)"]
+        FSM["Dual-Mode Anti-Rollback FSM\n- Strict Mode (Batch=1, Imaging)\n- Batch Mode (Batch=N + Hash Chain, LLM)\n- Fail-Closed Clinical Guard"]
+        ENV["AES-256-GCM Key Envelope\n(AAD-Bound Metadata)"]
+        MASK["Crypto-Agile Pluggable Masking T(W, K)"]
+
+        subgraph PUB["Public Reference Baselines (Open Repo)"]
+            XOR["Bitwise XOR Stream\n(Bit-Exact Lossless)"]
+            PERM["Sign-Flip + Row/Ch Perm\n(Bit-Exact Lossless)"]
+        end
+
+        subgraph PRIV["Trade Secret Isolation (.gitignored)"]
+            PROPR["private_adapters/\n(Proprietary Variants & Fused Kernels)"]
+        end
+
+        subgraph MODEL["Dual-Track Selective Critical-Layer Model"]
+            BACKBONE["95%-99% Plaintext Backbone\n(ResNet-50 / ViT-Base / Qwen2.5-7B)"]
+            CRIT["1%-5% Masked Critical Layers\n(Sensitivity Cross-Layer / LoRA / Head)"]
+        end
+    end
+
+    EV3 <-->|"USB / NFC PC/SC\nEV2 FULL Secure Messaging"| ANCHOR
+    ANCHOR -->|"Unlock Secret + TMC/TMV"| FSM
+    FSM -->|"Fail-Closed Block\n(No Silent Failure)"| STOP["Clinical Error Code"]
+    ENV -->|"Unwrap K_mask"| FSM
+    FSM -->|"Ephemeral K_mask\n(Zeroized Post-Forward)"| MASK
+    MASK -.-> PUB
+    MASK -.-> PRIV
+    MASK -->|"In-Place Unmask -> Forward -> Re-Mask"| CRIT
+    BACKBONE --> CRIT

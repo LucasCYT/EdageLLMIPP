@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    participant App as Clinical Edge App
+    participant FSM as Dual-Mode Token FSM (Host)
+    participant Env as Key Envelope (AES-GCM)
+    participant Card as DESFire EV3 (Off-Host)
+    participant Model as Sealed Model (1%-5% W')
+
+    Note over App,Card: Track 1: Strict Mode (Batch=1) | Track 2: Batch Mode (Batch=N)
+    App->>FSM: Request Inference (nonce)
+    FSM->>Card: reset_auth_state() + AuthenticateEV2First (AES-128)
+    Card-->>FSM: EV2 FULL Encrypted Session Established
+    FSM->>Card: Debit(BatchSize) + ReadData(UnlockSecret) + CommitTransaction
+    alt Card Absent / Wrong Key / Balance=0
+        Card-->>FSM: Error Status
+        FSM-->>App: Fail-Closed Abort (No Silent Misdiagnosis)
+    else Committed on Hardware
+        Card-->>FSM: (UnlockSecret, monotonic TMC, hardware TMV, balance)
+        FSM->>FSM: Verify TMC == last_TMC + 1 & balance invariant
+        Note over FSM,Card: VM Snapshot Rollback Blocked Here (Card TMC & Balance Cannot Revert)
+        FSM->>Env: Unwrap K_mask via HKDF(UnlockSecret) + AAD check
+        FSM->>FSM: Zeroize UnlockSecret immediately
+        loop For step k = 1 .. BatchSize
+            FSM->>FSM: Advance Audit Sub-Token h_k = SHA256(h_{k-1} || k || nonce)
+            FSM->>Model: In-place Unmask 1%-5% W' -> W (Bit-Exact)
+            Model-->>App: Clinical Prediction / Tokens + AuditSubToken(TMC, TMV, h_k)
+            FSM->>Model: In-place Re-mask W -> W' & Zeroize Ephemeral K_mask
+        end
+        FSM->>FSM: Purge Batch Cache on Exhaustion (Force Next Hardware Commit)
+    end

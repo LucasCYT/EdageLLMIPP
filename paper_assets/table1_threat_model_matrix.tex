@@ -1,0 +1,22 @@
+% Table 1: Threat Model and Clinical Safety Compliance Defense Matrix (IEEE JBHI)
+\begin{table*}[t]
+\centering
+\caption{Threat Model Coverage, Clinical Safety, and Regulatory Audit Comparison Across Edge AI Protection Paradigms.}
+\label{tab:threat_model_matrix}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Defense Paradigm & At-Rest Theft & Unauthorized Cloning & VM Snapshot Rollback & Channel Replay & Fine-Tuning Recovery & Fail-Closed Clinical Guard & Hardware Audit Trail \\
+\midrule
+Software-Only License Key & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ & $\circ$ & $\times$ \\
+Full-Disk AES Encryption (B1) & $\checkmark$ & $\circ$ & $\times$ & N/A & $\times$ & $\times$ & $\times$ \\
+Full-Model Software Masking (B2) & $\checkmark$ & $\checkmark$ & $\times$ & N/A & $\checkmark$ & $\times$ & $\times$ \\
+Head-Only Selective Masking & $\checkmark$ & $\checkmark$ & $\times$ & N/A & $\times$ & $\times$ & $\times$ \\
+Hardware TEE (TDX / H100 CC) & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\textbf{Proposed (EV3 + Cross-Layer 1--5\%)} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ (TMC/TMV) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\footnotesize{Note: $\checkmark$ = full mitigation; $\circ$ = partial/software-enforced; $\times$ = vulnerable. Active kernel/GPU memory-scraping root adversaries are explicitly outside the theoretical boundary of TEE-less hosts.}
+\end{table*}
