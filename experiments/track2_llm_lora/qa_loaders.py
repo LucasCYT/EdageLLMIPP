@@ -77,6 +77,11 @@ def format_pubmedqa_item(row: dict[str, Any], index: int) -> MedicalQAItem:
     )
 
 
+def select_qa_formatter(dataset_name: str):
+    """Select the exact QA row formatter (check `pubmedqa` before `medqa` since pubmedqa contains medqa)."""
+    return format_pubmedqa_item if "pubmedqa" in dataset_name.lower() else format_medqa_item
+
+
 def load_track2_qa_items(
     dataset_name: str,
     config: dict[str, Any],
@@ -103,5 +108,5 @@ def load_track2_qa_items(
     rng = np.random.default_rng(seed)
     indices = sorted(rng.choice(total, size=keep, replace=False).tolist())
 
-    formatter = format_medqa_item if "medqa" in dataset_name else format_pubmedqa_item
+    formatter = select_qa_formatter(dataset_name)
     return [formatter(raw_ds[i], i) for i in indices]
