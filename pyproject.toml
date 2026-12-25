@@ -42,6 +42,9 @@ plotting = [
     "seaborn>=0.13.2",
 ]
 
+[project.scripts]
+edgeip = "core_framework.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["core_framework*", "masking_baselines*", "hardware_bench*", "experiments*"]
 exclude = ["private_adapters*", "tests*", "results*", "paper_assets*", "configs*"]

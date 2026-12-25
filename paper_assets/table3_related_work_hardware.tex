@@ -1,22 +1,27 @@
-% Table 3: Related Work and Hardware Root-of-Trust Economic Trade-off Comparison (IEEE JBHI)
+% Table 3: Related Work (2019–2025) and Vendor-Neutral Hardware Root-of-Trust Comparison (IEEE JBHI)
 \begin{table*}[t]
 \centering
-\caption{Comparison Against Prior Model Protection Frameworks and Hardware Root-of-Trust Alternatives.}
+\caption{Comparison Against Prior Model IP Protection Frameworks (2019--2025) and Multi-Vendor Hardware Root-of-Trust Standards.}
 \label{tab:related_work_hardware}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccc}
+\begin{tabular}{llccccccc}
 \toprule
-System / Hardware Anchor & Trust Anchor & Est. Node HW Cost & TEE-less & Anti-Rollback & Crypto-Agile & Target Modality & Key Trade-off \\
+System / Hardware Anchor & Trust Anchor / Standard & Est. Node Cost & TEE-less & Anti-Rollback & Crypto-Agile & Fail-Closed & Target Modality & Key Trade-off \\
 \midrule
-Slalom \cite{tramer2019slalom} & Intel SGX & \$1,500--\$4,000 & $\times$ & $\circ$ & $\times$ & CNN (Linear) & Enclave EPC memory limit \\
-ShadowNet \cite{sun2023shadownet} & ARM TrustZone & \$200--\$1,000 & $\times$ & $\circ$ & $\times$ & Mobile CNN & Non-linear layers in TEE \\
-TransLinkGuard \cite{li2024translinkguard} & CPU TEE + Perm. & \$1,500--\$4,000 & $\times$ & $\circ$ & $\circ$ & Transformer/LLM & Requires host CPU TEE \\
-Passport Layers \cite{fan2019passport} & Digital Signature & \$0 (Software) & $\checkmark$ & $\times$ & $\times$ & Vision CNN & Retraining required; no metering \\
-NVIDIA H100 CC & GPU Hardware TEE & \$30,000+ & $\times$ & $\checkmark$ & $\circ$ & Full LLM/Vision & Prohibitive for clinics/SaMD \\
+Slalom \cite{tramer2019slalom} (ICLR'19) & Intel SGX & \$1,500--\$4,000 & $\times$ & $\circ$ & $\times$ & $\times$ & Vision CNN & Enclave EPC memory limit \\
+Passport Layers \cite{fan2019passport} (NeurIPS'19) & Weight Signature (SW) & \$0 & $\checkmark$ & $\times$ & $\times$ & $\times$ & Vision CNN & Retraining required; no metering \\
+FedIPR \cite{li2023fedipr} (IEEE TPAMI'23) & Federated Watermark (SW) & \$0 & $\checkmark$ & $\times$ & $\times$ & $\times$ & Medical FL/CNN & Passive post-hoc proof only \\
+ShadowNet \cite{sun2023shadownet} (IEEE S\&P'23) & ARM TrustZone & \$200--\$1,000 & $\times$ & $\circ$ & $\times$ & $\times$ & Mobile CNN & Non-linear layers run inside TEE \\
+NNSplitter \cite{zhou2023nnsplitter} (ICML'23) & CPU TEE + RL Obfusc. & \$1,500--\$4,000 & $\times$ & $\times$ & $\times$ & $\times$ & Vision CNN & Requires host TEE; no metering \\
+TransLinkGuard \cite{li2024translinkguard} (ACM MM'24) & CPU TEE + Permut. & \$1,500--\$4,000 & $\times$ & $\times$ & $\circ$ & $\times$ & Transformer/LLM & Requires host CPU TEE; no rollback guard \\
+SLIP \cite{refael2024slip} (arXiv'24) & TEE + SVD Decomp. & \$1,500--\$4,000 & $\times$ & $\times$ & $\times$ & $\times$ & Edge LLM & Sensitive matmuls stay inside TEE \\
+ArrowCloak \cite{wang2025arrowcloak} (USENIX Sec'25) & TEE + LWE Obfusc. & \$1,500--\$4,000 & $\times$ & $\times$ & $\circ$ & $\times$ & Edge LLM & Mitigates ArrowMatch; still needs TEE \\
+NVIDIA H100 CC & GPU Hardware TEE & \$30,000+ & $\times$ & $\checkmark$ & $\circ$ & $\checkmark$ & Full LLM/Vision & Prohibitive for clinics/SaMD \\
 \midrule
-\textbf{Proposed (DESFire EV3)} & Commodity NFC Card (EAL5+) & \textbf{\$2--\$4} & $\checkmark$ & $\checkmark$ & $\checkmark$ & Vision + 7B LLM & Zero custom firmware; removable token \\
-Extensible: Java Card (JCOP 4 P71) & SmartMX3 Applet (EAL6+) & \$5--\$15 & $\checkmark$ & $\checkmark$ & $\checkmark$ & Vision + 7B LLM & On-card custom KDF/ECDSA; applet audit \\
-Extensible: EdgeLock SE050/SE051 & Embedded SE (I$^2$C/USB) & \$5--\$8 & $\checkmark$ & $\checkmark$ & $\checkmark$ & Medical Appliance & Soldered/dongle form; no NFC contact drop \\
+\textbf{Proposed (Ref.: DESFire EV3)} & ISO 14443-4 / 7816-4 (EAL5+) & \textbf{\$2--\$4} & $\checkmark$ & $\checkmark$ (10/10) & $\checkmark$ & $\checkmark$ & \textbf{Imaging + 7B LLM} & Zero custom firmware; removable token \\
+Extensible: Java Card 3.1 & GlobalPlatform (Multi-Vendor) & \$5--\$15 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & Imaging + 7B LLM & Infineon/ST/Thales/NXP; custom KDF/ECDSA \\
+Extensible: Embedded SE & OPTIGA Trust M / SE050 & \$2--\$8 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & Medical Appliance & I$^2$C/USB soldered; no NFC contact drop \\
+Extensible: TPM 2.0 NV & ISO/IEC 11889 (Multi-Vendor) & \$2--\$5 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & Fixed Workstation & Motherboard-bound (non-portable license) \\
 \bottomrule
 \end{tabular}%
 }
