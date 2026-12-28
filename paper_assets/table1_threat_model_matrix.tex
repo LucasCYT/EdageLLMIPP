@@ -18,5 +18,5 @@ Hardware TEE (TDX / H100 CC) & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\ch
 \end{tabular}%
 }
 \vspace{2pt}
-\footnotesize{Note: $\checkmark$ = full mitigation; $\circ$ = partial/software-enforced; $\times$ = vulnerable. Active kernel/GPU memory-scraping root adversaries are explicitly outside the theoretical boundary of TEE-less hosts.}
+\footnotesize{Note: $\checkmark$ = full mitigation; $\circ$ = partial/software-enforced; $\times$ = vulnerable. Privileged root/kernel runtime memory-scraping adversaries (\texttt{ptrace}/\texttt{LD\_PRELOAD}/\texttt{eBPF}/GPU driver hooks) are explicitly outside the theoretical boundary of open TEE-less hosts and are mitigated at the platform layer in turnkey SaMD edge appliances (UEFI Secure Boot + \texttt{dm-verity}).}
 \end{table*}

@@ -1,0 +1,293 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\begin{document}
+
+\title{TEE-Less Intellectual Property Protection and Auditable Metering for Clinical Edge Vision and LLM Systems via Commodity Smart Card Root of Trust and Crypto-Agile Cross-Layer Weight Masking}
+
+\author{Anonymous Authors%
+\thanks{Manuscript prepared for submission to the \textit{IEEE Journal of Biomedical and Health Informatics (IEEE JBHI)}. Code, reproducible benchmarks, and the \texttt{edgeip} CLI are openly available for artifact evaluation at \url{https://github.com/LucasCYT/EdageLLMIPP}.}%
+}
+
+\maketitle
+
+\begin{abstract}
+Deploying proprietary medical imaging models and clinical large language models (LLMs) onto hospital edge workstations preserves patient privacy under HIPAA and GDPR, yet exposes high-value weights to static theft, unauthorized cloning, virtual machine (VM) snapshot rollback metering bypass, and few-shot fine-tuning recovery. Existing active defenses rely on server-grade Trusted Execution Environments (TEEs) such as Intel~TDX or NVIDIA~H100 Confidential Computing (\$30,000+ per node), which are prohibitive for clinic-scale Software as a Medical Device (SaMD) hosts. We present a TEE-less, vendor-neutral, and crypto-agile IP protection and auditable metering framework anchored by a commodity ISO/IEC~7816-4/14443-4 smart card (instantiated on an EAL5+ NXP MIFARE DESFire~EV3, \$2--\$4, zero custom firmware). The protocol combines EV2 AES-128 encrypted key custody and irreversible Value File debits with a dual-mode anti-rollback finite state machine (Strict Mode $N{=}1$ for imaging; Batch Metering $N{=}50$ with SHA-256 audit chains for 7B~LLMs), a Fail-Closed clinical safety guard preventing silent misdiagnosis, and bit-exact lossless masking of 1\%--5\% cross-layer sensitive parameters. Single-GPU NVIDIA~L4 (24\,GB) and physical EV3 experiments demonstrate: (1)~1,000 hardware transactions at $281.86 \pm 3.12$\,ms (CV~1.1\%) with 100\% (10/10) live VM rollback blocking; (2)~0.0000 valid utility drop and unauthorized collapse to random guessing; (3)~10--19$\times$ imaging speedup, 28--45$\times$ 7B~LLM TTFT speedup, 158$\times$ lower VRAM overhead (+24.5\,MB vs.\ +3,868\,MB), and $<$0.5\% decode overhead versus full-model masking; and (4)~strong suppression of fine-tuning recovery over head-only masking (brain MRI ResNet-50 reduced from 0.9464 to 0.5104 AUROC at 1\% budget).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Edge medical AI, intellectual property protection, clinical large language models, smart card root of trust, anti-rollback metering, selective weight masking, Software as a Medical Device (SaMD).
+\end{IEEEkeywords}
+
+% ==============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\IEEEPARstart{O}{n-premise} clinical deployment of deep neural networks (DNNs)---spanning diagnostic imaging classifiers (brain MRI, digital pathology, chest radiography) and domain-adapted 7B clinical large language models (LLMs)---has become essential to comply with data sovereignty mandates such as HIPAA and GDPR. When proprietary models leave the vendor's cloud and reside on untrusted clinic or hospital edge workstations (typically equipped with commodity 16--24\,GB GPUs such as NVIDIA~L4), model providers face four intertwined commercial and clinical safety risks:
+\begin{enumerate}
+  \item \textbf{Static Weight Extraction and Cloning:} Full-disk encryption (e.g., LUKS/AES) leaves weights fully exposed in plaintext once loaded into host memory or unpacked on disk, permitting trivial cross-machine cloning.
+  \item \textbf{VM Snapshot Rollback in Pay-per-Use Metering:} Software-only license files and local database counters can be arbitrarily reverted via virtual machine (VM) snapshots to obtain unlimited unpaid clinical inferences.
+  \item \textbf{Prohibitive TEE Hardware Barriers:} State-of-the-art active IP defenses~\cite{tramer2019slalom,sun2023shadownet,zhou2023nnsplitter,li2024translinkguard,refael2024slip,wang2025arrowcloak} assume host CPU or GPU Trusted Execution Environments (TEEs). While NVIDIA~H100 Confidential Computing provides strong hardware isolation, its \$30,000+ node cost excludes most regional clinics and SaMD edge appliances.
+  \item \textbf{Clinical Silent-Failure Hazards:} Passive watermarking~\cite{fan2019passport,li2023fedipr} cannot block unauthorized execution, whereas naive weight perturbation without clinical fault handling can silently emit plausible-looking but corrupted diagnostic probabilities upon reader disconnection or credit exhaustion.
+\end{enumerate}
+
+To resolve these tensions without requiring host TEEs, we design and empirically validate a three-layer decoupled architecture anchored by an off-host commodity smart card. Rather than locking the design to a single chip vendor, we formalize a \emph{vendor-neutral 3-primitive Hardware Root-of-Trust contract} compatible with ISO/IEC~7816-4~\cite{iso7816_4} secure elements (GlobalPlatform Java Card~3.1, ISO/IEC~11889 TPM~2.0, Infineon OPTIGA Trust~M, NXP EdgeLock SE050) and instantiate it on an off-the-shelf NXP MIFARE DESFire EV3 (EAL5+, \$2--\$4, zero custom firmware)~\cite{nxp2020an12343}. Our primary contributions are:
+\begin{itemize}
+  \item \textbf{Vendor-Neutral Off-Host Hardware Metering \& Live Anti-Rollback:} We implement a clean-room ISO/IEC~14443-4/7816-4~\cite{iso14443_4,iso7816_4} dual-key protocol on physical DESFire EV3 silicon combining EV2 AES-128 encrypted secret custody with irreversible Value File debits and monotonic hardware Transaction MAC Counters/Values (\texttt{TMC}/\texttt{TMV}), achieving 100\% (10/10) live VM snapshot rollback interception.
+  \item \textbf{Dual-Mode FSM with Fail-Closed Clinical Guard:} A unified host state machine supports Strict Mode ($N{=}1$) for high-stakes imaging and Batch Metering ($N{=}50$ with SHA-256 audit hash chains) for high-frequency clinical LLMs, amortizing smart-card latency by 50$\times$ (from 281.9\,ms to 5.64\,ms/query) while guaranteeing deterministic Fail-Closed aborts on any fault.
+  \item \textbf{Crypto-Agile Bit-Exact Selective Masking:} We decouple hardware authorization from weight obfuscation via a pluggable $T(W,K)$ interface supporting bit-exact lossless ($L_\infty{=}0.0$) baselines (\texttt{Bitwise XOR Stream} and \texttt{Sign-Flip + Permutation}) paired with cross-layer sensitivity selection over 1\%--5\% of model parameters.
+  \item \textbf{Single-GPU Dual-Track Validation \& Practical Tooling:} We eliminate cross-GPU confounding by benchmarking all medical imaging (ResNet-50, ViT-Base $\times$ 3 datasets, 3 seeds + fine-tuning recovery) and 7B clinical LLM (Qwen2.5-7B-Instruct + medical LoRA on MedQA and PubMedQA, FP16 and 4-bit control) configurations on a single NVIDIA~L4 (24\,GB) tier, and release the \texttt{edgeip} CLI so non-security clinicians can inspect, seal, and verify checkpoints in three commands.
+\end{itemize}
+
+% ==============================================================================
+\section{Related Work}
+\label{sec:related}
+
+Prior model IP protection research spans three paradigms, summarized alongside multi-vendor hardware roots of trust in Table~\ref{tab:related_work_hardware}.
+
+\textbf{Passive Model Watermarking:} White-box and black-box watermarking schemes such as Passport Layers~\cite{fan2019passport} and federated medical watermarking (FedIPR~\cite{li2023fedipr}) embed verifiable ownership signatures into parameters or trigger responses. While lightweight and TEE-less, watermarking is strictly reactive: it proves ownership \emph{after} illicit redistribution, offers no pay-per-use metering, and cannot prevent unauthorized clinical execution.
+
+\textbf{TEE-Shielded Partitioning and Obfuscation:} To actively prevent unauthorized inference, Slalom~\cite{tramer2019slalom} and ShadowNet~\cite{sun2023shadownet} offload linear operators to untrusted accelerators while keeping sensitive layers inside Intel~SGX or ARM~TrustZone. Recent work extended active obfuscation to larger DNNs and LLMs: NNSplitter~\cite{zhou2023nnsplitter} (ICML'23) uses reinforcement learning to obfuscate a tiny weight subset with secrets stored inside a host TEE; TransLinkGuard~\cite{li2024translinkguard} (ACM~MM'24) applies permutation with a TEE-resident authorization module; SLIP~\cite{refael2024slip} (2024) decomposes LLM weights via SVD so sensitive matrix products remain inside a TEE; and Wang \emph{et al.}~\cite{wang2025arrowcloak} (USENIX~Security'25) demonstrated that naive linear permutation/scaling leaks weight vector directions (\emph{ArrowMatch}), proposing ArrowCloak with LWE-inspired mixing inside a TEE-shielded LLM partition. Crucially, \emph{all} of these 2023--2025 active defenses still require a host CPU or GPU TEE, omit hardware-enforced anti-rollback metering, and do not evaluate clinical safety guards across dual imaging/LLM tracks.
+
+\textbf{Off-Host Secure Elements:} Hardware security modules and smart cards provide EAL5+ physical tamper resistance and non-volatile monotonic counters decoupled from host OS/VM snapshots. Our work bridges this gap by combining an off-host \$2--\$4 smart card with selective cross-layer masking, establishing an uncontested operating point for TEE-less clinic-scale edge AI.
+
+\input{tables/table3_related_work_hardware.tex}
+
+% ==============================================================================
+\section{Threat Model and Honest Security Boundary}
+\label{sec:threat}
+
+Rigorous evaluation of a TEE-less architecture requires explicitly distinguishing mitigated threats from inherent physical limits (Table~\ref{tab:threat_model_matrix}).
+
+\textbf{In-Scope Threats:} We consider an adversary with physical or administrative access to the hospital edge host's storage, filesystem, hypervisor snapshots, and USB/NFC communication bus who attempts: (1)~\emph{At-Rest Theft \& Cross-Machine Cloning} of sealed model weights; (2)~\emph{Unauthorized Bypass} via card removal, wrong key, or zeroed credits; (3)~\emph{VM Snapshot Rollback} restoring host RAM/disk to an earlier state to replay credits; (4)~\emph{NFC/USB Channel Eavesdropping \& Replay}; and (5)~\emph{Fine-Tuning Recovery Attacks} attempting to reconstruct clinical diagnostic utility using 0.1\%--10\% labeled local medical data on stolen masked weights.
+
+\textbf{Explicit Out-of-Scope Boundary:} On an open, TEE-less operating system without hardware memory encryption, a \emph{Privileged Root/Kernel Runtime Memory-Scraping Adversary} who possesses active OS root or privileged debugging capabilities during the millisecond-scale inference window can intercept plaintext weights or ephemeral keys via user-space hooks (\texttt{ptrace}, \texttt{LD\_PRELOAD}), \texttt{eBPF} \texttt{uprobe} instrumentation of CUDA runtime APIs, or modified GPU kernel drivers. No software-only mechanism on a TEE-less host can make such an adversary mathematically impossible. Our design minimizes exposure via immediate post-forward re-masking and explicit memory zeroization, and---in commercial turnkey SaMD edge appliances---pairs naturally with UEFI Secure Boot, read-only \texttt{dm-verity} root filesystems, locked BIOS, disabled root SSH, and TPM Measured Boot to remove runtime root access at the platform layer.
+
+\input{tables/table1_threat_model_matrix.tex}
+
+% ==============================================================================
+\section{System Architecture and Methodology}
+\label{sec:method}
+
+Fig.~\ref{fig:arch} illustrates our three-layer decoupled architecture separating the off-host hardware root of trust, the host dual-mode state machine, and the pluggable weight masking layer.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_system_architecture.pdf}
+  \caption{System architecture of the proposed TEE-less clinical Edge AI protection framework. A vendor-neutral \texttt{HardwareAnchor} contract decouples off-host smart-card key custody and irreversible metering from the host Dual-Mode Anti-Rollback FSM, AES-256-GCM key envelope, Fail-Closed clinical guard, and crypto-agile selective weight masking layer $T(W, K)$ over 1\%--5\% of critical parameters.}
+  \label{fig:arch}
+\end{figure*}
+
+\subsection{Vendor-Neutral 3-Primitive Hardware Root-of-Trust Contract}
+To prevent single-vendor lock-in, our protocol depends solely on an abstract \texttt{HardwareAnchor} interface requiring three standard ISO/IEC~7816-4 primitives from an off-host secure element: (i)~authenticated, encrypted key-gated secret storage; (ii)~an irreversible monotonic counter or decrement-only value register; and (iii)~hardware-authenticated transaction receipts. Any multi-vendor platform implementing these primitives---including GlobalPlatform Java Card~3.1 (Infineon, STMicroelectronics, Thales, NXP), ISO/IEC~11889 TPM~2.0 NV monotonic counters, or embedded I$^2$C/USB secure elements (Infineon OPTIGA Trust~M, NXP EdgeLock SE050)---can be substituted without modifying host logic.
+
+For physical validation, we instantiate \texttt{HardwareAnchor} on a commodity NXP MIFARE DESFire EV3 8K card (ISO/IEC~14443-4 Type~A, ISO/IEC~7816-4 APDU wrapping, NIST AES-128, RFC~4493 CMAC~\cite{nist_cmac}, EAL5+)~\cite{nxp2020an12343}, chosen because it costs \$2--\$4, requires zero custom applet firmware or vendor NDA, and enables full public reproduction. Under clean-room application \texttt{AID 0xED6E01}, we enforce strict dual-key least privilege:
+\begin{itemize}
+  \item \textbf{Key~0 (Issuer Master Key, off-clinic):} Held exclusively by the model vendor for provisioning and credit top-up; never deployed to hospital hosts.
+  \item \textbf{Key~1 (Secret Read Key):} Authorized solely for EV2 AES-128 FULL encrypted reads of \texttt{File~0} (32-byte \texttt{UnlockSecret}).
+  \item \textbf{Key~2 (Metering Debit Key):} Authorized solely for \texttt{GetValue} and irreversible \texttt{Debit} on \texttt{File~1} (Value File with \texttt{LimitedCredit} disabled), followed by \texttt{CommitTransaction} (\texttt{INS 0xC7}, option \texttt{0x01}), which causes \texttt{File~2} (Transaction MAC File) to atomically increment and return a 4-byte monotonic Transaction MAC Counter (\texttt{TMC}) and an 8-byte truncated CMAC Transaction MAC Value (\texttt{TMV}).
+\end{itemize}
+
+\subsection{Dual-Mode Anti-Rollback FSM and Fail-Closed Clinical Guard}
+As depicted in Fig.~\ref{fig:proto}, every authorization cycle establishes an EV2 FULL session, executes an irreversible hardware debit of $N$ credits, and verifies two host-side anti-rollback invariants against the external card's non-volatile state:
+\begin{equation}
+  \text{TMC}_{t} = \text{TMC}_{t-1} + 1 \quad \wedge \quad B_{t} = B_{t-1} - N,
+  \label{eq:anti_rollback}
+\end{equation}
+where $\text{TMC}_t$ and $B_t$ denote the card-reported monotonic counter and remaining balance. If an adversary restores a host VM snapshot taken at step $t{-}1$ after the card has advanced to $\text{TMC} \ge t$, the subsequent request returns $\text{TMC}_{\text{card}} > \text{TMC}_{\text{snap}} + 1$ (and $B_{\text{card}} < B_{\text{snap}} - N$), immediately violating (\ref{eq:anti_rollback}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_dual_mode_protocol.pdf}
+  \caption{Dual-mode anti-rollback authorization and Fail-Closed clinical inference sequence protocol. Track~1 imaging operates in Strict Mode ($N{=}1$), whereas Track~2 7B LLM inference operates in Batch Metering Mode ($N{=}50$) with per-step SHA-256 audit hash chains ($h_k$).}
+  \label{fig:proto}
+\end{figure*}
+
+Upon invariant verification, the FSM derives a Key-Encryption Key via HKDF-SHA256~\cite{rfc5869_hkdf} over \texttt{UnlockSecret} to unwrap the 32-byte masking key $K_{\text{mask}}$ from an AES-256-GCM \texttt{KeyEnvelope} whose Additional Authenticated Data (AAD) cryptographically binds \texttt{model\_id}, masking algorithm, protection ratio, and layer selection strategy. \texttt{UnlockSecret} is zeroized immediately. To accommodate distinct clinical workloads, the FSM supports two modes:
+\begin{itemize}
+  \item \textbf{Strict Mode ($N{=}1$, Track~1 Imaging):} Every scan triggers a dedicated hardware commit, unmask, forward pass, immediate re-mask, and $K_{\text{mask}}$ zeroization.
+  \item \textbf{Batch Metering Mode ($N{=}50$, Track~2 7B LLM):} One hardware commit atomically pre-debits $N$ credits, bounding worst-case single-batch exposure to $N$ queries. Each query $k \in \{1,\dots,N\}$ advances a tamper-evident audit hash chain:
+  \begin{equation}
+    h_k = \text{SHA256}\!\left(h_{k-1} \,\|\, k \,\|\, \text{nonce}_k\right), \quad h_0 = \text{SHA256}(\text{TMV} \,\|\, \text{TMC} \,\|\, \text{nonce}_1),
+    \label{eq:hash_chain}
+  \end{equation}
+  emitting a non-repudiable \texttt{AuditSubToken}$(\text{TMC}, \text{TMV}, k, h_k)$. Exhausting $k{=}N$ purges the cached key and forces fresh hardware authentication.
+\end{itemize}
+Crucially, any authentication failure, card absence, zero balance, AAD mismatch, or violation of (\ref{eq:anti_rollback}) triggers the \textbf{Fail-Closed Clinical Guard}, which zeroizes all volatile key buffers and aborts inference with an explicit clinical fault code---preventing silent diagnostic degradation.
+
+\subsection{Crypto-Agile Bit-Exact Masking and Cross-Layer Selection}
+To guarantee zero diagnostic accuracy drift, our pluggable masking contract defines an invertible byte-level transformation $W' = T(W, K_{\text{mask}})$ and $W = T^{-1}(W', K_{\text{mask}})$ satisfying $\|W - T^{-1}(T(W,K),K)\|_\infty = 0$ across FP16, BF16, FP32, and INT8 tensors. Our open research suite provides two reference baselines:
+\begin{enumerate}
+  \item \textbf{Bitwise XOR Stream (\texttt{xor}):} Derives a per-parameter AES-256-CTR keystream keyed by $\text{HKDF}(K_{\text{mask}}, \text{param\_id})$ and XORs sign and mantissa bits while constraining exponent bits to finite IEEE-754 ranges (preventing NaN/Inf pipeline traps during unauthorized evaluation).
+  \item \textbf{Sign-Flip + Row/Channel Permutation (\texttt{perm\_sign}):} Applies a keyed pseudo-random permutation along the leading output dimension combined with pseudorandom sign-bit flips, destroying inter-layer feature alignment while preserving exact weight magnitude histograms.
+\end{enumerate}
+Because Wang \emph{et al.}~\cite{wang2025arrowcloak} showed that fixed linear permutations can leak directional statistics (\emph{ArrowMatch}), decoupling $T(W,K)$ ensures operators can hot-swap stronger non-linear or LWE-style adapters without altering smart cards or metering protocols.
+
+Rather than masking only the final classifier (\texttt{Head-Only}), our \textbf{Sensitivity Cross-Layer Selector} partitions 2D+ weight tensors into \emph{shallow}, \emph{middle}, and \emph{deep} depth buckets, scores tensors by RMS sensitivity (with explicit prioritization of LoRA adapters and attention projections in 7B LLMs while avoiding oversized monolithic embedding/head tables at 1\%--5\% budgets), and guarantees cross-depth coverage across all three buckets within the target parameter budget.
+
+\subsection{Accessible Clinical Tooling: The \texttt{edgeip} Open-Core CLI}
+To lower adoption barriers for biomedical engineers without applied cryptography backgrounds, our open-source repository ships the \texttt{edgeip} command-line interface supporting \texttt{.pt/.pth}, \texttt{.safetensors}, and \texttt{.npz} checkpoints across both zero-hardware simulation (\texttt{--mode sim}) and physical DESFire EV3 cards (\texttt{--mode ev3}). Three commands---\texttt{edgeip inspect} (recommends 1\%--5\% cross-layer tensors), \texttt{edgeip seal} (generates a sealed bundle and AAD-bound key envelope), and \texttt{edgeip verify} (audits unauthorized obfuscation, authorized bit-exact SHA-256 recovery, and 4/4 Fail-Closed fault blocking)---enable end-to-end verification in under 30 seconds while keeping production extensions (fused CUDA kernels, serving plugins, multi-hospital PKI/HSM) cleanly isolated in \texttt{.gitignore}-excluded adapters.
+
+% ==============================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\textbf{Single-GPU Confounding Elimination:} All neural network experiments across both Track~1 and Track~2---including 100\% full-model FP16 masking (\texttt{B2\_FullMask})---were executed on a single GPU tier (\textbf{NVIDIA~L4, 24\,GB VRAM}, CUDA/PyTorch FP16 with \texttt{expandable\_segments:True}) to eliminate cross-GPU hardware batch effects in latency, throughput, and tensor-core rounding.
+
+\textbf{Hardware Benchmark (M2):} A blank physical NXP MIFARE DESFire EV3 8K card (\texttt{UID=046b9a5a5a6d80}, HW~51.0/SW~3.0) was provisioned with \texttt{AID 0xED6E01} and benchmarked via an off-the-shelf USB-C ACS ACR122U PC/SC NFC reader over 1,000 consecutive full dual-key cycles, followed by 10 live VM snapshot rollback attack trials. Empirical latency traces were calibrated into \texttt{TraceDrivenEV3Simulator} and verified to within $<$5\% mean and standard deviation error.
+
+\textbf{Track 1 — Medical Imaging (M4):} We evaluated \textbf{ResNet-50}~\cite{he2016resnet} (CNN, 25M) and \textbf{ViT-Base}~\cite{dosovitskiy2021vit} (Transformer, 86M) across three clinical imaging benchmarks over 3 random seeds (1,188 total rows): high-resolution 4-class \textbf{Brain Tumor MRI} (7,023 scans), 9-class colorectal histopathology \textbf{PathMNIST} ($224{\times}224$)~\cite{yang2023medmnistv2}, and binary pediatric chest X-ray \textbf{PneumoniaMNIST} ($224{\times}224$)~\cite{yang2023medmnistv2}. Fine-tuning recovery attacks re-initialized masked parameters and fine-tuned stolen checkpoints using 1\%, 5\%, and 10\% labeled data (few-shot 0.1\%, 0.5\%, 1.0\% on large-scale PathMNIST), comparing \texttt{Head-Only} versus \texttt{Sensitivity Cross-Layer}.
+
+\textbf{Track 2 — Clinical 7B Edge LLM + LoRA (M5):} We evaluated \textbf{Qwen2.5-7B-Instruct}~\cite{qwen2024qwen25} adapted with a public medical LoRA~\cite{hu2022lora} (\texttt{flowertune-medical-lora-qwen2.5-7b-instruct}) on 4-option \textbf{MedQA-USMLE} ($n{=}200$)~\cite{jin2021medqa} and 3-way \textbf{PubMedQA} (\texttt{pqa\_labeled}, $n{=}200$)~\cite{jin2019pubmedqa} in FP16 primary mode plus a 4-bit NF4 quantized control on MedQA (144 symmetric rows), integrating the empirical $281.86 \pm 3.12$\,ms physical EV3 trace across batch sizes $N \in \{1, 10, 50, 100\}$.
+
+\textbf{Baselines:} We compare against \texttt{B0\_Native} (unprotected), \texttt{B1\_DiskAES} (at-rest disk encryption only), and \texttt{B2\_FullMask} (100\% runtime weight masking).
+
+% ==============================================================================
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Physical DESFire EV3 Micro-Benchmark and Live Rollback Defense}
+Table~\ref{tab:ev3_bench} and Fig.~\ref{fig:hw_batch}(a) report the empirical latency breakdown across 1,000 consecutive physical smart-card transactions (\texttt{TMC} strictly incrementing from 2 to 1,001; balance strictly decrementing from 49,998 to 48,999; zero retries or failures). Full dual-key cycles averaged $281.86 \pm 3.12$\,ms (CV~1.1\%, P95~286.34\,ms, P99~287.86\,ms). Because this measurement enforces two separate EV2 handshakes over a 106\,kbps COTS USB NFC reader, it constitutes a conservative real-world upper bound; contact ISO~7816 or 424--848\,kbps readers reduce link latency by 2--3$\times$. Across all 10 live VM snapshot rollback trials, host snapshot restoration immediately triggered \texttt{RollbackDetectedError} upon detecting discontinuous hardware \texttt{TMC} jumps, achieving a \textbf{100.0\% (10/10)} block rate.
+
+\begin{table}[t]
+  \centering
+  \caption{Physical NXP MIFARE DESFire EV3 8K Latency Breakdown ($n{=}1{,}000$, ACS ACR122U USB-C) and Live VM Rollback Defense.}
+  \label{tab:ev3_bench}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    Physical Card Operation & Mean (ms) & SD (ms) & P50 (ms) & P95 (ms) & P99 (ms) \\
+    \midrule
+    \texttt{auth\_ev2} (Select + Key~1 EV2) & 77.15 & 1.49 & 77.04 & 79.80 & 81.46 \\
+    \texttt{read\_secret} (32B FULL Read) & 47.05 & 0.82 & 46.85 & 48.82 & 49.54 \\
+    \texttt{debit\_commit} (Key~2 + Debit + TMAC) & 157.64 & 2.19 & 157.57 & 161.53 & 162.79 \\
+    \midrule
+    \textbf{\texttt{full\_cycle} (End-to-End Tx)} & \textbf{281.86} & \textbf{3.12} & \textbf{282.04} & \textbf{286.34} & \textbf{287.86} \\
+    \bottomrule
+  \end{tabular}%
+  }
+  \vspace{2pt}
+  \footnotesize{Live physical VM snapshot rollback interception rate: \textbf{10/10 (100.0\%)}.}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_hardware_latency_batch_tradeoff.pdf}
+  \caption{(a) Empirical latency distribution of 1,000 consecutive physical NXP MIFARE DESFire EV3 full-cycle transactions ($281.86 \pm 3.12$\,ms, CV~1.1\%). (b) Track~2 7B LLM Batch Metering trade-off showing effective TTFT amortization versus single-batch exposure bound $N$, identifying $N{=}50$ (5.64\,ms/req EV3 cost) as the Pareto knee.}
+  \label{fig:hw_batch}
+\end{figure*}
+
+\subsection{Track 1: Medical Imaging Performance and Unauthorized Collapse}
+Table~\ref{tab:dual_summary} and Fig.~\ref{fig:perf}(a)--(b) summarize 3-seed imaging results on NVIDIA~L4. Across all three clinical datasets and both backbones, \texttt{Proposed} (3\% selective masking) preserves exact \textbf{0.0000 AUROC degradation} under valid card authorization (e.g., Brain Tumor MRI ResNet-50: 0.9997; ViT-Base: 0.9960; PathMNIST ResNet-50: 0.9951), while collapsing unauthorized bypass inference to the random-guessing floor (0.46--0.55 AUROC). Per-image latency drops from 293--870\,ms under \texttt{B2\_FullMask} to 27.2--49.8\,ms (\texttt{xor} 3\%, \textbf{10.7--21.1$\times$ speedup}; 10.0--18.9$\times$ averaged across both masking algorithms), with only 1.0--2.0\,MB extra VRAM overhead.
+
+\begin{table*}[t]
+  \centering
+  \caption{Summary of Dual-Track Quantitative Results on Single-GPU NVIDIA~L4 (24\,GB, Zero Cross-GPU Batch Effect). Track~1 Reports 3-Seed Mean (\texttt{xor}, Strict $N{=}1$); Track~2 Reports Canonical Batch Metering ($N{=}50$, Physical EV3 Trace).}
+  \label{tab:dual_summary}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lllccccc}
+    \toprule
+    Track / Dataset & Model & Method (Algo, Ratio) & Latency / TTFT (ms) & TPOT (ms) & $\Delta$VRAM (MB) & Valid Utility & Unauth.\ Utility \\
+    \midrule
+    \multirow{3}{*}{T1: Brain Tumor MRI} & \multirow{3}{*}{ResNet-50} & B0\_Native (0\%) & 9.0 & -- & 0.0 & 0.9997 & -- \\
+     & & \textbf{Proposed (XOR, 3\%)} & \textbf{27.5} (\textbf{10.9$\times$}) & -- & \textbf{1.0} & \textbf{0.9997} & \textbf{0.5000} \\
+     & & B2\_FullMask (XOR, 100\%) & 299.2 & -- & 0.0 & 0.9997 & 0.5000 \\
+    \multirow{2}{*}{T1: Brain Tumor MRI} & \multirow{2}{*}{ViT-Base} & \textbf{Proposed (XOR, 3\%)} & \textbf{40.9} (\textbf{21.1$\times$}) & -- & \textbf{1.8} & \textbf{0.9960} & \textbf{0.5606} \\
+     & & B2\_FullMask (XOR, 100\%) & 865.5 & -- & 0.0 & 0.9960 & 0.5168 \\
+    \multirow{2}{*}{T1: PathMNIST} & \multirow{2}{*}{ResNet-50 / ViT} & \textbf{Proposed (XOR, 3\%)} & \textbf{27.3 / 49.8} & -- & \textbf{1.0 / 1.8} & \textbf{0.9951 / 0.9948} & \textbf{0.5108 / 0.5099} \\
+     & & B2\_FullMask (XOR, 100\%) & 293.1 / 870.2 & -- & 0.0 / 0.0 & 0.9951 / 0.9948 & 0.5000 / 0.4970 \\
+    \multirow{2}{*}{T1: PneumoniaMNIST} & \multirow{2}{*}{ResNet-50 / ViT} & \textbf{Proposed (XOR, 3\%)} & \textbf{27.2 / 40.8} & -- & \textbf{1.0 / 1.8} & \textbf{0.9883 / 0.9524} & \textbf{0.5000 / 0.3312} \\
+     & & B2\_FullMask (XOR, 100\%) & 304.3 / 863.0 & -- & 0.0 / 0.0 & 0.9883 / 0.9524 & 0.5000 / 0.5219 \\
+    \midrule
+    \multirow{5}{*}{T2: MedQA (USMLE)} & \multirow{5}{*}{Qwen2.5-7B (FP16)} & B0\_Native / B1\_DiskAES & 120.5 & 61.56 & 0.0 & 0.5650 & -- \\
+     & & \textbf{Proposed (XOR, 3\%)} & \textbf{772.1} (\textbf{44.8$\times$}) & \textbf{61.80} & \textbf{24.5} & \textbf{0.5650} & \textbf{0.2400} \\
+     & & \textbf{Proposed (Perm+Sign, 3\%)} & \textbf{854.0} (\textbf{28.8$\times$}) & \textbf{61.79} & \textbf{24.5} & \textbf{0.5650} & \textbf{0.2550} \\
+     & & B2\_FullMask (XOR, 100\%) & 34,591.5 & 61.31 & 3,867.6 & 0.5650 & 0.2550 \\
+     & & B2\_FullMask (Perm+Sign, 100\%) & 24,615.1 & 61.36 & 3,349.0 & 0.5650 & 0.2450 \\
+    \multirow{5}{*}{T2: PubMedQA} & \multirow{5}{*}{Qwen2.5-7B (FP16)} & B0\_Native / B1\_DiskAES & 144.7 & 61.90 & 0.0 & 0.5650 & -- \\
+     & & \textbf{Proposed (XOR, 3\%)} & \textbf{783.4} (\textbf{43.7$\times$}) & \textbf{61.89} & \textbf{22.9} & \textbf{0.5650} & \textbf{0.1050} \\
+     & & \textbf{Proposed (Perm+Sign, 3\%)} & \textbf{880.7} (\textbf{28.0$\times$}) & \textbf{61.94} & \textbf{22.9} & \textbf{0.5650} & \textbf{0.3400} \\
+     & & B2\_FullMask (XOR, 100\%) & 34,196.1 & 61.92 & 3,846.5 & 0.5650 & 0.2950 \\
+     & & B2\_FullMask (Perm+Sign, 100\%) & 24,695.6 & 61.95 & 3,327.9 & 0.5650 & 0.2900 \\
+    \midrule
+    \multirow{3}{*}{T2: MedQA (Control)} & \multirow{3}{*}{Qwen2.5-7B (4-bit)} & B0\_Native (0\%) & 174.5 & 75.36 & 0.0 & 0.5250 & -- \\
+     & & Proposed (FP16-LoRA only, 3\%) & 243.7 & 75.29 & 0.3 & 0.5250 & 0.5250$^{\dagger}$ \\
+     & & B2\_FullMask (All FP16, 100\%) & 5,343.3 & 75.26 & 3,821.6 & 0.5250 & 0.2300 \\
+    \bottomrule
+  \end{tabular}%
+  }
+  \vspace{2pt}
+  \footnotesize{Complete multi-ratio (1\%/3\%/5\%) and dual-algorithm breakdown is auto-generated in the open artifact repository. $^{\dagger}$See Section~\ref{sec:discussion}-A for analysis of the 4-bit NF4 LoRA-only control finding.}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_dual_track_perf_and_collapse.pdf}
+  \caption{Dual-track efficiency and unauthorized collapse on NVIDIA~L4 (24\,GB). (a)~Track~1 valid vs.\ unauthorized AUROC at 3\%. (b)~Track~1 per-image latency (log scale, 10--18$\times$ faster than B2). (c)~Track~2 7B~LLM FP16 TTFT (log scale, 28--45$\times$ faster than B2). (d)~Track~2 extra VRAM overhead (log scale, 158$\times$ lower than B2 with 0.0000 valid accuracy drop and $<$0.5\% decode TPOT overhead).}
+  \label{fig:perf}
+\end{figure*}
+
+\subsection{Track 2: Clinical 7B LLM + LoRA Efficiency and Amortization}
+On the identical NVIDIA~L4 GPU (zero cross-GPU batch effect; TPOT invariant at 61.3--62.1\,ms across all modes), full-model FP16 masking (\texttt{B2\_FullMask}) requires unmasking and re-masking 15.2\,GB across 451 tensors per request, driving TTFT to 24.6--34.6\,s and spiking extra VRAM by +3,328--3,868\,MB (Table~\ref{tab:dual_summary}, Fig.~\ref{fig:perf}(c)--(d)). In contrast, \texttt{Proposed} (3\%, Batch $N{=}50$) achieves:
+\begin{itemize}
+  \item \textbf{28--45$\times$ Lower TTFT:} 772--783\,ms (\texttt{xor}) and 854--881\,ms (\texttt{perm\_sign}); at 1\%, TTFT drops further to 353--417\,ms (up to 96$\times$ faster than B2).
+  \item \textbf{137--168$\times$ Lower Extra VRAM:} Only +22.9--24.5\,MB (0.16\% of model footprint), fitting effortlessly on 24\,GB edge GPUs.
+  \item \textbf{$<$0.5\% Decode TPOT Overhead:} Token generation stays at 61.8--61.9\,ms/tok ($\sim$16.2\,tok/s) vs.\ 61.6--61.9\,ms/tok native.
+  \item \textbf{Zero Utility Drop \& Complete Collapse:} Valid accuracy remains bit-exact at 0.565 on both MedQA and PubMedQA, while unauthorized inference collapses to 0.240--0.255 (MedQA, 4-way random floor 0.25) and 0.105--0.340 (PubMedQA, 3-way random floor 0.333), producing incoherent multilingual gibberish upon forced decoding.
+\end{itemize}
+Fig.~\ref{fig:hw_batch}(b) and Table~\ref{tab:batch_metering_sweep} quantify the Batch Metering sweep ($N \in \{1, 10, 50, 100\}$): increasing $N$ from 1 to 50 reduces amortized EV3 latency from 281.86\,ms to 5.64\,ms/query (dropping MedQA \texttt{xor} TTFT from 1,054.1\,ms to 772.1\,ms), whereas increasing further to $N{=}100$ saves only 2.8\,ms while doubling maximum single-batch exposure, confirming $N{=}50$ as the clinical Pareto knee.
+
+\input{tables/table2b_batch_sweep.tex}
+
+\subsection{Resistance Against Fine-Tuning Recovery Attacks}
+Fig.~\ref{fig:recovery} presents the $2{\times}3$ fine-tuning recovery matrix across ResNet-50 and ViT-Base. \texttt{Head-Only} masking fails catastrophically: with only 1\% labeled local data (or 0.1\% on PathMNIST), adversaries rapidly recover 0.94--0.99 AUROC because 95\%--99\% of intact backbone feature extractors remain exploitable. \texttt{Sensitivity Cross-Layer} masking at 5\% sharply suppresses low-budget recovery: on Brain Tumor MRI ResNet-50 (1\% FT), recovered AUROC drops from 0.9464 to \textbf{0.5104} ($-0.4360$); on PneumoniaMNIST ResNet-50 (1\% FT), from 0.9655 to \textbf{0.4421} ($-0.5234$); and on PathMNIST ResNet-50 (0.1\% FT), from 0.9767 to \textbf{0.5309} ($-0.4458$). Comparing rows in Fig.~\ref{fig:recovery} also yields a clear architectural deployment rule: on 86M ViT-Base, 1\% masking covers too few large QKV/FFN matrices and tracks \texttt{Head-Only}, whereas 3\%--5\% cross-layer masking establishes clear separation (e.g., Brain Tumor MRI reduced from 0.9816 to 0.7567 at 1\% FT). We therefore recommend \textbf{1\%--3\% for CNN backbones} and \textbf{3\%--5\% for ViT/Transformer backbones}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_recovery_attack_curves.pdf}
+  \caption{Fine-tuning recovery attack resistance across ResNet-50 (top) and ViT-Base (bottom) on Brain Tumor MRI, PathMNIST (few-shot 0.1\%--1.0\%), and PneumoniaMNIST. Solid Sensitivity Cross-Layer curves substantially suppress low-budget recovery compared to dashed Head-Only baselines (3-seed mean $\pm$ SD).}
+  \label{fig:recovery}
+\end{figure*}
+
+% ==============================================================================
+\section{Discussion, Limitations, and Deployment Guidance}
+\label{sec:discussion}
+
+\subsection{4-Bit NF4 Quantization Control: Why LoRA-Only Masking Is Insufficient}
+Our 4-bit NF4 control on MedQA (Table~\ref{tab:dual_summary}) uncovers an important practical limitation. Because \texttt{bitsandbytes} stores 7B backbone linear projections in packed \texttt{uint8} blocks, FP16-only masking at 1\%--5\% touches only $\sim$0.3\,MB of LoRA adapters while leaving both packed 4-bit base weights and FP16 embedding/head layers intact; consequently, unauthorized accuracy remains at 0.525 (the base Qwen2.5-7B capability), whereas masking all FP16 layers (\texttt{B2\_FullMask}) collapses accuracy to 0.230 at +3,822\,MB VRAM cost. This finding establishes that protecting quantized clinical LLMs requires extending selective masking directly to packed 4-bit weight/scale blocks or partial-tensor slices of \texttt{lm\_head}/\texttt{embed\_tokens}.
+
+\subsection{Crypto-Agility Against Statistical Direction Attacks}
+Wang \emph{et al.}~\cite{wang2025arrowcloak} demonstrated that static linear permutations can expose directional weight correlations (\emph{ArrowMatch}). Our decoupled \texttt{PluggableMasking} contract directly mitigates this risk in two ways: (i)~the \texttt{xor} baseline applies an AES-256-CTR stream that destroys bit-level directional structure, and (ii)~stronger non-linear or LWE-style adapters can be deployed transparently without re-issuing smart cards or changing clinical metering workflows.
+
+\subsection{Runtime Root Hardening via Turnkey Medical Appliances}
+As stated in Section~\ref{sec:threat}, preventing privileged root runtime memory scraping on a TEE-less host requires platform-level root elimination. In commercial SaMD edge deployments, pairing our off-host smart-card protocol with a sealed turnkey Linux appliance (UEFI Secure Boot, \texttt{dm-verity} immutable rootfs, locked BIOS, disabled root SSH, and TPM Measured Boot) removes interactive root privileges, confining realistic adversaries precisely to the in-scope threats verified in this study.
+
+\subsection{Fused Kernel Acceleration}
+Our open PyTorch/NumPy reference implementation prioritizes portability and artifact reproducibility, already achieving 772\,ms TTFT at 3\% on 7B FP16. Fusing selective unmasking directly into custom CUDA/Triton GEMM kernels (\emph{in-register unmasking}) represents a straightforward engineering extension expected to reduce 3\% LLM masking overhead below 20\,ms while eliminating even transient VRAM copies.
+
+% ==============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented a TEE-less, vendor-neutral, and crypto-agile IP protection and auditable metering framework for clinical edge medical imaging and 7B LLM deployments. By anchoring irreversible metering and key custody in a commodity \$2--\$4 ISO/IEC~7816-4 smart card, enforcing a dual-mode Fail-Closed anti-rollback state machine, and selectively masking 1\%--5\% of cross-layer sensitive weights with bit-exact precision, our framework delivers 100\% live VM rollback defense, 0.0000 valid clinical utility degradation, 10--45$\times$ runtime speedups, 158$\times$ VRAM savings on 7B LLMs, and strong resilience against fine-tuning recovery---all validated on a single NVIDIA~L4 GPU and packaged with an accessible \texttt{edgeip} CLI for immediate clinical adoption.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

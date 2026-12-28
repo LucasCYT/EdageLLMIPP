@@ -1,0 +1,107 @@
+% Auto-generated from raw benchmark CSVs (zero manual edits; 100% NVIDIA L4 24GB)
+\begin{table*}[t]
+\centering
+\caption{Quantitative Dual-Track Performance, Memory Overhead, and Unauthorized Utility Collapse on NVIDIA L4 (24\,GB). Track~1 reports 3-seed Mean $\pm$ SD (Strict Mode, $N{=}1$); Track~2 reports canonical Batch Mode ($N{=}50$) with empirical DESFire EV3 latency ($281.86 \pm 3.12$\,ms).}
+\label{tab:dual_track_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccccc}
+\toprule
+Dataset & Model & Method (Algo, Ratio) & Cold Start (s) & Latency / TTFT/TPOT (ms) & $\Delta$VRAM (MB) & Valid Utility & Unauth. Utility \\
+\midrule
+Brain Tumor MRI & ResNet-50 & B0\_Native (None, 0\%) & 0.27 $\pm$ 0.02 & 8.99 $\pm$ 0.19 & 0.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0002 & -- \\
+Brain Tumor MRI & ResNet-50 & B1\_DiskAES (None, 100\%) & 0.39 $\pm$ 0.04 & 9.62 $\pm$ 1.10 & 0.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0002 & -- \\
+Brain Tumor MRI & ResNet-50 & Proposed (Perm+Sign, 1\%) & 0.16 $\pm$ 0.01 & 36.06 $\pm$ 0.34 & 0.4 $\pm$ 0.6 & 0.9997 $\pm$ 0.0002 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ResNet-50 & Proposed (Perm+Sign, 3\%) & 0.16 $\pm$ 0.01 & 32.49 $\pm$ 8.08 & 1.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0001 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ResNet-50 & Proposed (Perm+Sign, 5\%) & 0.17 $\pm$ 0.01 & 55.24 $\pm$ 0.95 & 1.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0002 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ResNet-50 & Proposed (XOR, 1\%) & 0.17 $\pm$ 0.00 & 33.78 $\pm$ 1.27 & 0.4 $\pm$ 0.6 & 0.9997 $\pm$ 0.0002 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ResNet-50 & Proposed (XOR, 3\%) & 0.16 $\pm$ 0.01 & 27.55 $\pm$ 8.22 & 1.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0001 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ResNet-50 & Proposed (XOR, 5\%) & 0.16 $\pm$ 0.01 & 49.73 $\pm$ 0.88 & 1.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0002 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ResNet-50 & B2\_FullMask (Perm+Sign, 100\%) & 0.16 $\pm$ 0.01 & 299.41 $\pm$ 0.50 & 0.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0002 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ResNet-50 & B2\_FullMask (XOR, 100\%) & 0.16 $\pm$ 0.01 & 299.17 $\pm$ 4.16 & 0.0 $\pm$ 0.0 & 0.9997 $\pm$ 0.0002 & 0.5000 $\pm$ 0.0000 \\
+Brain Tumor MRI & ViT-Base & B0\_Native (None, 0\%) & 0.67 $\pm$ 0.01 & 11.19 $\pm$ 1.25 & 0.0 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & -- \\
+Brain Tumor MRI & ViT-Base & B1\_DiskAES (None, 100\%) & 1.26 $\pm$ 0.01 & 8.38 $\pm$ 0.11 & 0.0 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & -- \\
+Brain Tumor MRI & ViT-Base & Proposed (Perm+Sign, 1\%) & 0.41 $\pm$ 0.02 & 35.17 $\pm$ 0.73 & 0.0 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & 0.4887 $\pm$ 0.1726 \\
+Brain Tumor MRI & ViT-Base & Proposed (Perm+Sign, 3\%) & 0.41 $\pm$ 0.01 & 39.61 $\pm$ 8.30 & 2.3 $\pm$ 0.0 & 0.9960 $\pm$ 0.0008 & 0.5384 $\pm$ 0.1013 \\
+Brain Tumor MRI & ViT-Base & Proposed (Perm+Sign, 5\%) & 0.41 $\pm$ 0.00 & 68.10 $\pm$ 2.96 & 2.8 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & 0.4978 $\pm$ 0.0620 \\
+Brain Tumor MRI & ViT-Base & Proposed (XOR, 1\%) & 0.41 $\pm$ 0.02 & 35.09 $\pm$ 0.62 & 0.0 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & 0.4439 $\pm$ 0.0179 \\
+Brain Tumor MRI & ViT-Base & Proposed (XOR, 3\%) & 0.41 $\pm$ 0.01 & 40.94 $\pm$ 8.37 & 1.8 $\pm$ 0.0 & 0.9960 $\pm$ 0.0008 & 0.5606 $\pm$ 0.1247 \\
+Brain Tumor MRI & ViT-Base & Proposed (XOR, 5\%) & 0.40 $\pm$ 0.00 & 71.38 $\pm$ 4.87 & 1.8 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & 0.4372 $\pm$ 0.0144 \\
+Brain Tumor MRI & ViT-Base & B2\_FullMask (Perm+Sign, 100\%) & 0.42 $\pm$ 0.01 & 657.96 $\pm$ 1.73 & 0.0 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & 0.5322 $\pm$ 0.1365 \\
+Brain Tumor MRI & ViT-Base & B2\_FullMask (XOR, 100\%) & 0.41 $\pm$ 0.02 & 865.48 $\pm$ 12.17 & 0.0 $\pm$ 0.0 & 0.9960 $\pm$ 0.0009 & 0.5168 $\pm$ 0.1069 \\
+PathMNIST & ResNet-50 & B0\_Native (None, 0\%) & 0.26 $\pm$ 0.01 & 8.98 $\pm$ 0.39 & 0.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0010 & -- \\
+PathMNIST & ResNet-50 & B1\_DiskAES (None, 100\%) & 0.41 $\pm$ 0.01 & 8.91 $\pm$ 0.01 & 0.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0010 & -- \\
+PathMNIST & ResNet-50 & Proposed (Perm+Sign, 1\%) & 0.06 $\pm$ 0.00 & 35.69 $\pm$ 0.71 & 0.4 $\pm$ 0.5 & 0.9951 $\pm$ 0.0010 & 0.5000 $\pm$ 0.0000 \\
+PathMNIST & ResNet-50 & Proposed (Perm+Sign, 3\%) & 0.07 $\pm$ 0.00 & 31.77 $\pm$ 8.26 & 1.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0009 & 0.5000 $\pm$ 0.0000 \\
+PathMNIST & ResNet-50 & Proposed (Perm+Sign, 5\%) & 0.07 $\pm$ 0.00 & 54.32 $\pm$ 0.54 & 1.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0010 & 0.5000 $\pm$ 0.0000 \\
+PathMNIST & ResNet-50 & Proposed (XOR, 1\%) & 0.06 $\pm$ 0.00 & 33.33 $\pm$ 1.21 & 0.4 $\pm$ 0.5 & 0.9951 $\pm$ 0.0010 & 0.4862 $\pm$ 0.0600 \\
+PathMNIST & ResNet-50 & Proposed (XOR, 3\%) & 0.07 $\pm$ 0.00 & 27.32 $\pm$ 8.22 & 1.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0009 & 0.5108 $\pm$ 0.0140 \\
+PathMNIST & ResNet-50 & Proposed (XOR, 5\%) & 0.07 $\pm$ 0.00 & 48.83 $\pm$ 1.19 & 1.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0010 & 0.5000 $\pm$ 0.0000 \\
+PathMNIST & ResNet-50 & B2\_FullMask (Perm+Sign, 100\%) & 0.19 $\pm$ 0.00 & 299.44 $\pm$ 1.77 & 0.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0010 & 0.5000 $\pm$ 0.0000 \\
+PathMNIST & ResNet-50 & B2\_FullMask (XOR, 100\%) & 0.21 $\pm$ 0.01 & 293.06 $\pm$ 1.36 & 0.0 $\pm$ 0.0 & 0.9951 $\pm$ 0.0010 & 0.5000 $\pm$ 0.0000 \\
+PathMNIST & ViT-Base & B0\_Native (None, 0\%) & 0.70 $\pm$ 0.02 & 8.58 $\pm$ 0.29 & 0.0 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & -- \\
+PathMNIST & ViT-Base & B1\_DiskAES (None, 100\%) & 1.25 $\pm$ 0.03 & 8.66 $\pm$ 0.42 & 0.0 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & -- \\
+PathMNIST & ViT-Base & Proposed (Perm+Sign, 1\%) & 0.06 $\pm$ 0.00 & 42.97 $\pm$ 1.33 & 0.0 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & 0.4138 $\pm$ 0.0209 \\
+PathMNIST & ViT-Base & Proposed (Perm+Sign, 3\%) & 0.06 $\pm$ 0.00 & 43.01 $\pm$ 8.21 & 2.2 $\pm$ 0.0 & 0.9948 $\pm$ 0.0008 & 0.4278 $\pm$ 0.0583 \\
+PathMNIST & ViT-Base & Proposed (Perm+Sign, 5\%) & 0.07 $\pm$ 0.00 & 65.72 $\pm$ 1.22 & 2.8 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & 0.4682 $\pm$ 0.0681 \\
+PathMNIST & ViT-Base & Proposed (XOR, 1\%) & 0.06 $\pm$ 0.00 & 46.30 $\pm$ 2.66 & 0.0 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & 0.5151 $\pm$ 0.0888 \\
+PathMNIST & ViT-Base & Proposed (XOR, 3\%) & 0.07 $\pm$ 0.00 & 49.77 $\pm$ 8.95 & 1.8 $\pm$ 0.0 & 0.9948 $\pm$ 0.0008 & 0.5099 $\pm$ 0.1065 \\
+PathMNIST & ViT-Base & Proposed (XOR, 5\%) & 0.08 $\pm$ 0.00 & 72.89 $\pm$ 4.46 & 1.8 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & 0.5343 $\pm$ 0.0745 \\
+PathMNIST & ViT-Base & B2\_FullMask (Perm+Sign, 100\%) & 0.36 $\pm$ 0.00 & 671.99 $\pm$ 24.27 & 0.0 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & 0.3880 $\pm$ 0.0308 \\
+PathMNIST & ViT-Base & B2\_FullMask (XOR, 100\%) & 0.48 $\pm$ 0.02 & 870.17 $\pm$ 16.55 & 0.0 $\pm$ 0.0 & 0.9948 $\pm$ 0.0009 & 0.4970 $\pm$ 0.0653 \\
+PneumoniaMNIST & ResNet-50 & B0\_Native (None, 0\%) & 0.27 $\pm$ 0.02 & 8.90 $\pm$ 0.20 & 0.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0043 & -- \\
+PneumoniaMNIST & ResNet-50 & B1\_DiskAES (None, 100\%) & 0.42 $\pm$ 0.01 & 8.75 $\pm$ 0.21 & 0.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0043 & -- \\
+PneumoniaMNIST & ResNet-50 & Proposed (Perm+Sign, 1\%) & 0.06 $\pm$ 0.00 & 37.19 $\pm$ 1.68 & 0.4 $\pm$ 0.6 & 0.9883 $\pm$ 0.0043 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ResNet-50 & Proposed (Perm+Sign, 3\%) & 0.07 $\pm$ 0.00 & 31.67 $\pm$ 8.07 & 1.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0036 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ResNet-50 & Proposed (Perm+Sign, 5\%) & 0.08 $\pm$ 0.00 & 55.25 $\pm$ 1.27 & 1.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0043 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ResNet-50 & Proposed (XOR, 1\%) & 0.06 $\pm$ 0.00 & 34.20 $\pm$ 1.72 & 0.4 $\pm$ 0.6 & 0.9883 $\pm$ 0.0043 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ResNet-50 & Proposed (XOR, 3\%) & 0.07 $\pm$ 0.00 & 27.16 $\pm$ 8.38 & 1.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0036 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ResNet-50 & Proposed (XOR, 5\%) & 0.07 $\pm$ 0.00 & 48.78 $\pm$ 0.90 & 1.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0043 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ResNet-50 & B2\_FullMask (Perm+Sign, 100\%) & 0.23 $\pm$ 0.06 & 299.95 $\pm$ 6.28 & 0.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0043 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ResNet-50 & B2\_FullMask (XOR, 100\%) & 0.23 $\pm$ 0.02 & 304.30 $\pm$ 9.65 & 0.0 $\pm$ 0.0 & 0.9883 $\pm$ 0.0043 & 0.5000 $\pm$ 0.0000 \\
+PneumoniaMNIST & ViT-Base & B0\_Native (None, 0\%) & 0.67 $\pm$ 0.04 & 8.56 $\pm$ 0.13 & 0.0 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & -- \\
+PneumoniaMNIST & ViT-Base & B1\_DiskAES (None, 100\%) & 1.30 $\pm$ 0.08 & 9.24 $\pm$ 0.72 & 0.0 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & -- \\
+PneumoniaMNIST & ViT-Base & Proposed (Perm+Sign, 1\%) & 0.05 $\pm$ 0.00 & 35.24 $\pm$ 0.15 & 0.0 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & 0.6091 $\pm$ 0.3738 \\
+PneumoniaMNIST & ViT-Base & Proposed (Perm+Sign, 3\%) & 0.06 $\pm$ 0.00 & 39.67 $\pm$ 8.16 & 2.3 $\pm$ 0.0 & 0.9524 $\pm$ 0.0077 & 0.5875 $\pm$ 0.1845 \\
+PneumoniaMNIST & ViT-Base & Proposed (Perm+Sign, 5\%) & 0.07 $\pm$ 0.00 & 66.33 $\pm$ 0.27 & 2.8 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & 0.6163 $\pm$ 0.1672 \\
+PneumoniaMNIST & ViT-Base & Proposed (XOR, 1\%) & 0.05 $\pm$ 0.00 & 35.05 $\pm$ 0.09 & 0.0 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & 0.4108 $\pm$ 0.3702 \\
+PneumoniaMNIST & ViT-Base & Proposed (XOR, 3\%) & 0.06 $\pm$ 0.00 & 40.81 $\pm$ 8.30 & 1.8 $\pm$ 0.0 & 0.9524 $\pm$ 0.0077 & 0.3312 $\pm$ 0.0767 \\
+PneumoniaMNIST & ViT-Base & Proposed (XOR, 5\%) & 0.07 $\pm$ 0.00 & 68.75 $\pm$ 0.70 & 1.8 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & 0.5458 $\pm$ 0.1463 \\
+PneumoniaMNIST & ViT-Base & B2\_FullMask (Perm+Sign, 100\%) & 0.37 $\pm$ 0.01 & 657.88 $\pm$ 1.79 & 0.0 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & 0.4102 $\pm$ 0.2129 \\
+PneumoniaMNIST & ViT-Base & B2\_FullMask (XOR, 100\%) & 0.50 $\pm$ 0.02 & 863.04 $\pm$ 7.41 & 0.0 $\pm$ 0.0 & 0.9524 $\pm$ 0.0091 & 0.5219 $\pm$ 0.1381 \\
+\midrule
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & B0\_Native (None, 0\%) & 12.14 & 174.5 / 75.36 & 0.0 & 0.5250 & -- \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & B1\_DiskAES (None, 100\%) & 18.12 & 174.5 / 75.36 & 0.0 & 0.5250 & -- \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & Proposed (Perm+Sign, 1\%) & 12.22 & 257.1 / 75.50 & 0.3 & 0.5250 & 0.5250 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & Proposed (Perm+Sign, 3\%) & 12.22 & 264.6 / 75.36 & 0.3 & 0.5250 & 0.5250 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & Proposed (Perm+Sign, 5\%) & 12.22 & 265.1 / 74.86 & 0.3 & 0.5250 & 0.5250 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & Proposed (XOR, 1\%) & 12.21 & 238.0 / 75.20 & 0.3 & 0.5250 & 0.5250 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & Proposed (XOR, 3\%) & 12.21 & 243.7 / 75.29 & 0.3 & 0.5250 & 0.5250 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & Proposed (XOR, 5\%) & 12.21 & 243.8 / 75.42 & 0.3 & 0.5250 & 0.5250 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & B2\_FullMask (Perm+Sign, 100\%) & 15.82 & 3863.8 / 75.16 & 3302.4 & 0.5250 & 0.2550 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (4-bit) & B2\_FullMask (XOR, 100\%) & 17.33 & 5343.3 / 75.26 & 3821.6 & 0.5250 & 0.2300 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & B0\_Native (None, 0\%) & 61.22 & 120.5 / 61.56 & 0.0 & 0.5650 & -- \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & B1\_DiskAES (None, 100\%) & 72.38 & 120.5 / 61.56 & 0.0 & 0.5650 & -- \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & Proposed (Perm+Sign, 1\%) & 61.52 & 400.9 / 61.78 & 24.5 & 0.5650 & 0.2550 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & Proposed (Perm+Sign, 3\%) & 61.96 & 854.0 / 61.79 & 24.5 & 0.5650 & 0.2550 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & Proposed (Perm+Sign, 5\%) & 62.38 & 1273.1 / 61.78 & 24.5 & 0.5650 & 0.2450 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & Proposed (XOR, 1\%) & 61.50 & 353.4 / 61.87 & 24.5 & 0.5650 & 0.2650 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & Proposed (XOR, 3\%) & 61.89 & 772.1 / 61.80 & 24.5 & 0.5650 & 0.2400 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & Proposed (XOR, 5\%) & 62.29 & 1152.7 / 61.81 & 24.5 & 0.5650 & 0.2350 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & B2\_FullMask (Perm+Sign, 100\%) & 99.24 & 24615.1 / 61.36 & 3349.0 & 0.5650 & 0.2450 $\pm$ 0.0000 \\
+MedQA (USMLE) & Qwen2.5-7B-Med (FP16) & B2\_FullMask (XOR, 100\%) & 109.92 & 34591.5 / 61.31 & 3867.6 & 0.5650 & 0.2550 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & B0\_Native (None, 0\%) & 61.22 & 144.7 / 61.90 & 0.0 & 0.5650 & -- \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & B1\_DiskAES (None, 100\%) & 71.45 & 144.7 / 61.90 & 0.0 & 0.5650 & -- \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & Proposed (Perm+Sign, 1\%) & 61.51 & 416.6 / 62.00 & 22.9 & 0.5650 & 0.3200 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & Proposed (Perm+Sign, 3\%) & 61.97 & 880.7 / 61.94 & 22.9 & 0.5650 & 0.3400 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & Proposed (Perm+Sign, 5\%) & 62.38 & 1296.7 / 62.03 & 22.9 & 0.5650 & 0.2900 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & Proposed (XOR, 1\%) & 61.46 & 368.3 / 61.98 & 24.5 & 0.5650 & 0.3300 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & Proposed (XOR, 3\%) & 61.89 & 783.4 / 61.89 & 22.9 & 0.5650 & 0.1050 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & Proposed (XOR, 5\%) & 62.29 & 1173.0 / 61.91 & 22.9 & 0.5650 & 0.3300 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & B2\_FullMask (Perm+Sign, 100\%) & 99.25 & 24695.6 / 61.95 & 3327.9 & 0.5650 & 0.2900 $\pm$ 0.0000 \\
+PubMedQA & Qwen2.5-7B-Med (FP16) & B2\_FullMask (XOR, 100\%) & 108.64 & 34196.1 / 61.92 & 3846.5 & 0.5650 & 0.2950 $\pm$ 0.0000 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\footnotesize{Note: All Track~1 and Track~2 benchmarks were executed on a single GPU tier (NVIDIA L4 24\,GB) to eliminate cross-GPU hardware confounding. Valid utility achieves 0.0000 degradation across every configuration. In the 4-bit NF4 control, FP16-only masking covers only LoRA adapters (0.3\,MB) while packed uint8 backbone weights remain unmasked, demonstrating that quantized models require native packed-block or embedding/head masking.}
+\end{table*}
